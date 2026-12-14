@@ -2258,16 +2258,19 @@ describe('InfraDataController.import/export preserves every data-DB table', () =
 
     expect(result.warnings).toEqual([]);
     expect(result.counts).toMatchObject({ chatArchiveConsents: 1, authorizedMessageSnapshots: 1 });
-    await expect(consentRepo.findOneByOrFail({ id: 'consent-1' })).resolves.toMatchObject({
+    const restoredConsent = await consentRepo.findOneByOrFail({ id: 'consent-1' });
+    expect(restoredConsent).toMatchObject({
       sessionId: 's1',
       chatId: '628111@c.us',
       retentionDays: 30,
       revokedAt: null,
-      participants: expect.arrayContaining([
+    });
+    expect(restoredConsent.participants).toEqual(
+      expect.arrayContaining([
         expect.objectContaining({ participantId: '628111@c.us' }),
         expect.objectContaining({ participantId: '628222@c.us' }),
       ]),
-    });
+    );
     await expect(snapshotRepo.findOneByOrFail({ id: 'snapshot-1' })).resolves.toMatchObject({
       chatId: '628111@c.us',
       waMessageId: 'wa-synthetic-1',

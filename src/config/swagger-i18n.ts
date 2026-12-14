@@ -1,4 +1,4 @@
-import type { OpenAPIObject, OperationObject, ReferenceObject, ResponseObject, SchemaObject } from '@nestjs/swagger';
+import type { OpenAPIObject, OperationObject, ReferenceObject, ResponseObject } from '@nestjs/swagger';
 import swaggerPortugueseTranslations from './swagger-translations.pt-BR.json';
 
 const TAGS: Record<string, [string, string]> = {
