@@ -32,10 +32,13 @@ $createProcess = Start-Process -FilePath $scPath -ArgumentList $createArguments 
   -RedirectStandardOutput $createStdout -RedirectStandardError $createStderr
 $createExitCode = $createProcess.ExitCode
 if ($createExitCode -ne 0) {
-  $details = (@($createStdout, $createStderr) |
-    Where-Object { Test-Path $_ } |
-    ForEach-Object { (Get-Content $_ -Raw).Trim() } |
-    Where-Object { $_ }) -join ' '
+  $detailParts = @()
+  foreach ($logPath in @($createStdout, $createStderr)) {
+    if (-not (Test-Path $logPath)) { continue }
+    $logContent = Get-Content -Path $logPath -Raw -ErrorAction SilentlyContinue
+    if (-not [string]::IsNullOrWhiteSpace($logContent)) { $detailParts += $logContent.Trim() }
+  }
+  $details = $detailParts -join ' '
   throw "Não foi possível criar o serviço OpenWA Personal (sc.exe exit $createExitCode): $details"
 }
 & sc.exe description $serviceName 'Serviço local do OpenWA Personal.' | Out-Null
