@@ -4,7 +4,7 @@
 
 O trabalho está na branch `task/mission-final-features`, criada a partir de `task/mission-02-2`. A branch `main` não foi alterada. Os relatórios e evidências das Missões 02, 02.2 e 02.3 continuam preservados; a Missão 02.3 foi incorporada como evidência, sem uma tarefa ou implementação independente.
 
-Commits desta continuação: `5d97839e6` reduz o custo de compressão do instalador Inno Setup, e `4371988a9`/`4edb7f879` implementam o arquivo autorizado, a apresentação no dashboard e as rotas Swagger localizadas.
+Commits desta continuação: `5d97839e6` reduz o custo de compressão do instalador Inno Setup, `4371988a9`/`4edb7f879` implementam o arquivo autorizado, a apresentação no dashboard e as rotas Swagger localizadas, `65a220e08` adiciona diagnóstico do registro do serviço, `d115b603b` ajusta a sintaxe dos argumentos e `bc8ca5979` passa a linha de comando explicitamente e copia diretórios do payload com `robocopy`.
 
 ## Implementado nesta continuação
 
@@ -15,7 +15,7 @@ Commits desta continuação: `5d97839e6` reduz o custo de compressão do instala
 - Painel do operador para registrar/revogar autorização, informar evidência e ajustar retenção. A aplicação não verifica a identidade de participantes nem compara a lista automaticamente com o roster do WhatsApp: trata-se de atestação inserida pelo operador.
 - Catálogos do dashboard sincronizados em 14 idiomas, com 1.261 chaves por idioma. A auditoria de chaves literais e a verificação de paridade passaram.
 - Swagger disponível em `/api/docs` (pt-BR) e `/api/docs/en` (inglês). Os 199 resumos de operação existentes no snapshot são cobertos pelo catálogo pt-BR. A tradução do Swagger continua **parcial**: descrições de operações, parâmetros, exemplos, respostas e várias descrições de propriedades ainda estão em inglês. Rotas, identificadores, schemas e valores do contrato foram preservados.
-- Workflow Windows consulta também o Swagger em inglês e mantém apenas `contents: read`. O passo de empacotamento usa compressão menos custosa; o cache npm existente continua vinculado aos dois lockfiles e às ações fixadas.
+- Workflow Windows consulta também o Swagger em inglês e mantém apenas `contents: read`. O passo de empacotamento usa compressão menos custosa; o cache npm existente continua vinculado aos dois lockfiles e às ações fixadas. O commit `bc8ca5979` substitui `Copy-Item -Recurse` por cópia paralela `robocopy` para `dist`, `node_modules` e dashboard, aceitando somente códigos de retorno documentados abaixo de 8.
 
 ## Verificações desta continuação
 
@@ -39,10 +39,10 @@ As suítes completas de backend e dashboard não foram repetidas nesta continua�
 - Autorização é registrada por operador a partir de evidência textual; OpenWA não prova identidade, validade da prova nem consentimento atual de todos os participantes. Não apresentar este mecanismo como verificação independente.
 - Swagger não está traduzido integralmente. A interface do dashboard tem paridade de chaves, mas paridade não substitui revisão humana de qualidade de cada tradução.
 - As verificações focadas do ChatThread passaram depois de mover o painel de autorização para fora do contêiner rolável. A regressão integral do dashboard não foi repetida nesta continuação; resultados anteriores permanecem documentados.
-- O workflow Windows ainda precisa concluir instalação, serviço, smoke HTTP, atualização e desinstalação para o commit que contém a otimização do instalador. Não cancelar o run atual. A compilação Linux não substitui homologação em Windows.
+- O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, falhou na criação do serviço com `sc.exe` código 1639. A correção seguinte (`bc8ca5979`) monta uma única linha de argumentos explícita para PowerShell 5.1 e captura stdout/stderr. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) para esse commit está em andamento; instalação, serviço, smoke HTTP, atualização e desinstalação ainda não foram homologados.
 - Permanecem riscos e achados de dependências descritos em `SEGURANCA_MISSAO_FINAL.md`; nenhum manifest ou lockfile foi alterado nesta continuação.
 - FFmpeg e o caso DNS/SSRF de `RELATORIO_MISSAO02_3.md` permanecem classificados com as evidências existentes. Não relaxar a proteção SSRF.
 
 ## Preservação e entrega
 
-O PR #1 foi atualizado sem merge automático: `task/mission-02-2` avançou por fast-forward até `95b3a2a99` e continua direcionado a `personal`. O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. Na consulta de 2026-12-14 04:17 UTC, duas execuções Windows para o código de produto `4edb7f879` estavam em andamento: [49211188549](https://github.com/NenoMosca/OpenWA/actions/runs/49211188549) e [49211182837](https://github.com/NenoMosca/OpenWA/actions/runs/49211182837). Nenhuma execução foi cancelada; a homologação do pacote aguarda seus resultados.
+O PR #1 segue aberto e direcionado a `personal`; `task/mission-02-2` avançou por fast-forward até `bc8ca5979`. O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. Os runs anteriores continuam sem cancelamento. O run de `push` [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) e a execução de `pull_request` correspondente estão ativos para `bc8ca5979`; a homologação do pacote aguarda seus resultados.

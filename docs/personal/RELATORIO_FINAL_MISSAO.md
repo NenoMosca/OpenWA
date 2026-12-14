@@ -1,12 +1,12 @@
 # OpenWA Personal — relatório da Missão Final
 
-**Estado:** implementação principal desta continuação concluída; homologação Windows e tradução integral do Swagger pendentes. Não declarar o pacote pronto para distribuição.
+**Estado:** implementação de arquivo autorizado concluída em testes direcionados; homologação Windows continua pendente; Swagger pt-BR permanece parcial. Não declarar o pacote pronto para distribuição.
 
 ## Branch e preservação
 
 - Branch: `task/mission-final-features`, baseada em `task/mission-02-2`.
-- PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `4edb7f879` e permanece direcionada a `personal`.
-- Commits desta continuação: `5d97839e6`, `4371988a9` e `4edb7f879`.
+- PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `bc8ca5979` e permanece direcionada a `personal`.
+- Commits desta continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b` e `bc8ca5979`.
 - `main` não foi alterada. Não houve release nem merge.
 - Os arquivos de evidência das Missões 02, 02.2 e 02.3 foram mantidos. A Missão 02.3 não prosseguiu como tarefa independente.
 - Não conectamos nenhuma conta real do WhatsApp.
@@ -29,7 +29,7 @@ O commit `5d97839e6` baixa o nível de compressão do Inno Setup de `ultra64` pa
 
 O build Linux e o build do dashboard passaram. Eles não verificam instalação, ACL, tray, serviço, upgrade, desinstalação nem os smoke tests HTTP do Windows. O run Windows em andamento deve terminar sem cancelamento; até a evidência final do run, a homologação do instalador fica pendente.
 
-Na consulta de 2026-12-14 04:17 UTC, os runs [49211188549](https://github.com/NenoMosca/OpenWA/actions/runs/49211188549) e [49211182837](https://github.com/NenoMosca/OpenWA/actions/runs/49211182837) estavam em andamento para o SHA `4edb7f87906c4c1a01b6396249b0557f946aa415`. O push para a branch que alimenta o PR não cancelou execuções anteriores.
+O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, terminou com falha durante a instalação do serviço: `sc.exe` retornou 1639 (sintaxe/argumentos inválidos). O log do runner confirma que o instalador e a montagem do payload terminaram, mas não houve execução dos smoke tests, upgrade, desinstalação nem upload do artefato. O commit `bc8ca5979` constrói a linha de comando crua para `sc.exe` via `Start-Process`, capturando stdout/stderr, e substitui cópias recursivas de diretórios grandes por `robocopy /MT:16`, tratando códigos 0–7 como sucesso e 8 ou superior como erro. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) e o run `pull_request` correspondente para `bc8ca5979` estão em andamento; essa correção e o ganho de tempo ainda não foram validados pelo Windows.
 
 ## Validações executadas nesta continuação
 
@@ -52,7 +52,7 @@ Na primeira execução focada, testes que contavam chamadas de mídia falharam p
 ## Pendências de homologação e risco
 
 1. Obter resultado final do workflow Windows e confirmar instalação, serviço, API/dashboard/Swagger, upgrade e desinstalação.
-2. Completar e revisar as traduções Swagger de todas as operações, parâmetros, respostas e exemplos em pt-BR e inglês.
+2. Completar e revisar as traduções Swagger de todos os textos explicativos visíveis. Hoje a rota pt-BR traduz os 199 resumos de operação e alguns termos/tags; descrições de parâmetros, respostas, schemas, propriedades e exemplos ainda incluem inglês. A rota inglesa permanece a referência original.
 3. Revisar procedimento operacional e requisitos legais para coleta de consentimento; o registro do operador não constitui prova criptográfica ou verificação de identidade.
 4. Triar os avisos de dependências documentados no relatório de segurança, sem atualizações de manifests/lockfiles feitas para contornar falhas.
 
