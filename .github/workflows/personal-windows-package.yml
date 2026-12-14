@@ -192,8 +192,15 @@ jobs:
 
           $sentinel = Join-Path $stateDir 'data/keep-on-uninstall.test'
           Set-Content -Path $sentinel -Value 'synthetic retention probe' -Encoding ascii
-          $upgrade = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
-          if ($upgrade.ExitCode -ne 0) { throw "In-place upgrade returned $($upgrade.ExitCode)." }
+          $upgradeLog = Join-Path $env:RUNNER_TEMP 'openwa-upgrade.log'
+          $upgrade = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/LOG=$upgradeLog" -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0) {
+            $diagnostics = @("Inno Setup exit code: $($upgrade.ExitCode).")
+            if (Test-Path $upgradeLog) { $diagnostics += "Inno Setup log:`n$(Get-Content $upgradeLog -Tail 120 | Out-String)" }
+            $serviceLog = Join-Path $stateDir 'install-service.log'
+            if (Test-Path $serviceLog) { $diagnostics += "Service installation transcript:`n$(Get-Content $serviceLog -Tail 80 | Out-String)" }
+            throw ($diagnostics -join "`n")
+          }
           if (-not (Test-Path $sentinel)) { throw 'In-place upgrade did not preserve personal data.' }
           $upgradeService = Get-Service -Name $serviceName
           if ($upgradeService.StartType -ne 'Automatic' -or $upgradeService.Status -ne 'Running') { throw 'The upgraded service did not return to automatic/running state.' }

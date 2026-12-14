@@ -29,8 +29,9 @@ Run CI `49313492640`, head `8038f332eabffc42da65d004326b08ee33514334`, conclusã
 
 ## Windows — runs e classificação
 
-- O run Windows `49313492762`, head `8038f332eabffc42da65d004326b08ee33514334`, compilou e empacotou o EXE. Instalou o serviço e passou smoke da API, dashboard e Swagger em português e inglês. Falhou no teste ao procurar o atalho Desktop apenas no Desktop do usuário; não confirmou os passos posteriores nem publicou artefato. É falha da validação de caminho do smoke, não foi declarada aprovação do fluxo inteiro.
-- A checagem foi corrigida para procurar no Desktop do usuário e no Desktop comum. O workflow também passou a fazer checkout do `pull_request.head.sha`, exigir igualdade com `git rev-parse HEAD` e incluir esse SHA como `SOURCE-COMMIT.txt` no pacote.
+- O run Windows `49313492762`, head `8038f332eabffc42da65d004326b08ee33514334`, compilou e empacotou o EXE. Instalou o serviço e passou smoke da API, dashboard e Swagger em português e inglês. Falhou no teste ao procurar o atalho Desktop apenas no Desktop do usuário; não confirmou os passos posteriores nem publicou artefato.
+- O run Windows `49318442595`, head `c33594d753be9d51f8cc22e40d32bc2b51d23910`, confirmou o checkout do SHA exato, compilou o instalador, instalou serviço e passou API, dashboard/Swagger em português e inglês, bandeja, atalhos e recuperação de serviço. Falhou ao tentar atualizar in-place: o instalador retornou código 5, e por isso a desinstalação e o upload não foram executados. Nenhum artefato foi publicado. A próxima execução registra log do Inno Setup e transcript do serviço quando a atualização falhar.
+- A checagem de atalho agora procura Desktop do usuário e comum. O workflow fixa `pull_request.head.sha`, verifica igualdade com `git rev-parse HEAD` e grava `SOURCE-COMMIT.txt` para inclusão junto do pacote e manifesto.
 - O artefato válido é somente aquele enviado pelo runner Windows de sucesso do head final do PR #1. Confira que o `SOURCE-COMMIT.txt` iguala o head e valide o instalador pelo `SHA256SUMS.txt` do mesmo artefato. Um run vermelho não publica o artefato.
 - O runner testa instalação limpa silenciosa, serviço automático/recuperação, APIs, atalhos, processo de bandeja, update preservando dados, desinstalação padrão e exclusão explícita de dados. O self-test do build verifica round-trip sintético de backup criptografado.
 - Limite: não há interação/inspeção visual do menu da bandeja ou de diálogos de backup/restauração. Faça essa conferência manual em Windows isolado.
@@ -38,7 +39,7 @@ Run CI `49313492640`, head `8038f332eabffc42da65d004326b08ee33514334`, conclusã
 ## Falhas e itens não executados
 
 - Run CI `49309751391` do commit anterior falhou em quatro testes de documentação: expectativas de branch personal, lista de workflow, cobertura dos novos métodos SDK e headings do OpenAPI/drift. As inconsistências foram corrigidas; no run `49313492640`, 971/971 testes documentais passaram.
-- Run Windows `49313492762` falhou somente na asserção do Desktop descrita acima; o ajuste agora cobre os dois diretórios de shell válidos. Não foi ignorado nem mascarado.
+- Runs Windows `49313492762` e `49318442595` falharam em pontos diferentes: o primeiro na localização do atalho Desktop; o segundo na atualização com código 5. Os checks não foram ignorados nem mascarados. Diagnóstico da segunda falha permanece em andamento; o runner não publicou artefato válido.
 - 183 casos de 14 suítes backend e 32 casos das suítes PostgreSQL foram marcados como skipped pelo runner. Não são aprovados. A maioria das suítes PostgreSQL executadas compara o caminho Postgres/dialeto; 32 casos declarados não executados permanecem limitações registradas.
 - A inspeção manual da bandeja/diálogos requer Windows interativo; não ocorreu no runner headless.
 - Fluxos de PHP/JVM não foram executados na máquina local por ausência de toolchains; as evidências de CI/contrato devem ser consultadas no PR. Nenhum resultado é inventado como execução local.
@@ -47,4 +48,5 @@ Run CI `49313492640`, head `8038f332eabffc42da65d004326b08ee33514334`, conclusã
 
 - CI Linux: <https://github.com/NenoMosca/OpenWA/actions/runs/49313492640>
 - Run Windows de baseline (falhou no Desktop): <https://github.com/NenoMosca/OpenWA/actions/runs/49313492762>
+- Run Windows com atualização falha, ainda sem artefato: <https://github.com/NenoMosca/OpenWA/actions/runs/49318442595>
 - O check atual e o artefato de entrega estão no PR #1: <https://github.com/NenoMosca/OpenWA/pull/1>. O artefato tem retenção de 30 dias; use executável, manifesto e `SOURCE-COMMIT.txt` do mesmo run.

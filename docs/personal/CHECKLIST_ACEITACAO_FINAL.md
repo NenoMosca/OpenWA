@@ -32,7 +32,7 @@
 - [x] O pacote inclui serviço automático, recuperação, dashboard/Swagger local, aplicativo de bandeja, atalhos, atualização e opções de desinstalação.
 - [x] Workflow Linux/Windows diferencia builds de teste; pacote só é enviado ao artefato depois de todas as verificações Windows.
 - [x] Workflow Windows faz checkout do SHA do PR, verifica o SHA e inclui `SOURCE-COMMIT.txt` com `SHA256SUMS.txt` e o instalador.
-- Evidência de Windows: confira o check ligado ao head do PR #1 e use somente seu artefato verde. O baseline `49313492762` não publicou artefato: instalou o pacote e passou API/dashboard/Swagger/serviço, mas falhou na localização do atalho Desktop. A asserção foi ampliada para Desktop de usuário e comum; a aprovação exige que o check associado ao head atual esteja verde, o pacote contenha `SOURCE-COMMIT.txt` igual ao head e o `SHA256SUMS.txt` corresponda ao executável.
+- Evidência de Windows: os runs `49313492762` (atalho Desktop) e `49318442595` (upgrade in-place retorna código 5) falharam e não publicaram artefato. No segundo passaram origem SHA exata, instalação, serviço/recuperação, API/dashboard/Swagger, bandeja e atalhos. A aprovação exige check verde ligado ao head atual, pacote com `SOURCE-COMMIT.txt` igual ao head e `SHA256SUMS.txt` do mesmo artefato. A atualização está sob diagnóstico com logs adicionais.
 - [ ] Verificação visual/interativa da bandeja e dos diálogos em Windows real. O runner automatizado só inicia a bandeja e verifica sua permanência, além dos arquivos de atalho.
 
 ## Publicação e consentimento

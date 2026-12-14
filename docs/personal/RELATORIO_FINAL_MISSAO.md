@@ -11,7 +11,7 @@
 
 O CI Linux `49313492640` passou no SHA base `8038f332eabffc42da65d004326b08ee33514334`: backend 26.353 aprovados/183 ignorados; E2E 460/460; dashboard 3.098/3.098 sem ignorados; documentação 971/971; scripts 511/511; PostgreSQL 2.749 aprovados/32 ignorados; segurança, lint, TypeScript, OpenAPI, build de produção e Docker aprovados. Skips são informados e não somados a aprovados. Os valores completos e os checks associados ao head atual estão no [relatório de testes](RELATORIO_TESTES_FINAL.md) e no PR #1.
 
-A primeira validação Windows de baseline `49313492762` instalou e iniciou o serviço e passou API/dashboard/Swagger em português/inglês, mas o check falhou ao procurar o atalho Desktop apenas em um diretório. Não publicou artefato. A verificação agora procura Desktop do usuário e comum; o novo workflow exige o checkout do head do PR, compara o SHA do checkout e inclui `SOURCE-COMMIT.txt` no pacote. Use apenas o resultado do check Windows no head atual e valide o manifesto SHA-256 do mesmo artefato.
+O baseline Windows `49313492762` instalou e passou serviço/API/dashboard/Swagger, mas falhou ao verificar o atalho Desktop. O run seguinte `49318442595` confirmou a origem no head SHA exato, instalou e passou serviço/recuperação, API/dashboard/Swagger, bandeja e atalhos. A atualização in-place falhou com código 5; desinstalação/upload não foram executados e não existe artefato válido. Logs de diagnóstico do instalador foram adicionados à próxima execução. Use apenas o check Windows verde do head atual e valide `SOURCE-COMMIT.txt` e SHA-256 no mesmo artefato.
 
 ## Segurança e limites
 
