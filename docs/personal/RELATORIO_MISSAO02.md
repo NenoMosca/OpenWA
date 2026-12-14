@@ -39,9 +39,11 @@ Dependências são fixadas por `package-lock.json` e `dashboard/package-lock.jso
 
 ## Validação e limitações
 
-O `npm ci --no-audit --no-fund` foi tentado duas vezes. Em ambas, npm reportou tarballs do `registry.npmjs.org` como corrompidos, incompatíveis com os integrity hashes do lockfile, e repetiu tentativas. O processo foi interrompido mantendo a verificação de integridade habilitada. Não foi possível distinguir, só pelo cliente, cache/artefato do registry de transformação do proxy. Como os módulos não foram instalados com sucesso, build, TypeScript, suites backend/frontend e inicialização de produção não foram executados. Nenhum desses resultados deve ser interpretado como aprovado.
+Na Missão 02.2, a instalação controlada com cache vazio em `/tmp/openwa-npm-cache` e registry oficial terminou após apontar `node-gyp` para `/tmp/openwa-node-gyp`. O cache verificou 1.067 entradas (143.814.183 bytes). A unidade backend aprovou 942 suítes/26.284 testes, com 2 suítes e 3 testes falhos e 14 suítes/181 testes skipped. As falhas reproduzidas são: duas verificações de morte de neto em `src/modules/media/ffmpeg-run.spec.ts` e um teste de redirect de mídia que excedeu 5 s em `src/modules/status/status-post-media-url-refusal.spec.ts`. A primeira falha coincide com processos mortos que permanecem observáveis como zombies no contêiner; a segunda ocorre no teste local de redirecionamento durante a execução em ambiente com rede restrita. A suíte frontend aprovou 3.096/3.096; testes scripts 511/511. Build backend+dashboard, verificação TypeScript backend/dashboard e OpenAPI passaram.
 
-Ver a matriz completa de comandos e resultados em `docs/personal/EVIDENCIAS_MISSAO02.md`. A próxima ação de validação é restaurar uma rota confiável ao registry npm que entregue os bytes compatíveis com os integrity hashes publicados, repetir `npm ci`, e então executar build, tipos e suites isoladas. Não desabilitar verificação nem alterar locks para contornar o problema.
+O smoke de produção com SQLite isolado em `/tmp` respondeu HTTP 200 em `/api/health`, `/api/docs-json` e `/`; o serviço foi encerrado. Não foram conectadas contas reais. A suíte e2e foi iniciada, mas a sessão de execução perdeu transporte durante reconexão do ambiente; após reconexão o processo já não existia e não havia resultado final recuperável. Homologação completa não pode ser declarada enquanto esse resultado não for repetido/registrado e as falhas backend não forem analisadas em runner compatível.
+
+Ver a matriz de comandos, resultados e diagnóstico de instalação em `docs/personal/EVIDENCIAS_MISSAO02.md` e `docs/personal/RELATORIO_MISSAO02_2.md`. Não desabilitar verificação nem alterar locks para contornar erros.
 
 ## Recomendações
 

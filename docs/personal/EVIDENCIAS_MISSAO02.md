@@ -25,7 +25,7 @@
 - CI: `.github/workflows/ci.yml` declara runner Ubuntu e Node 22; jobs de lint/tipos/audit/testes e build. Examinar arquivo para detalhes das etapas.
 - Lockfiles: `package-lock.json`, `dashboard/package-lock.json`; requisito Node em `.nvmrc` e `package.json`.
 
-## Comandos e resultados
+## Comandos e resultados da Missão 02
 
 | Comando/checagem | Resultado real | Situação |
 |---|---|---|
@@ -42,7 +42,60 @@
 | `npm run start:prod` + smoke HTTP | Não executado: build não produzido | Não executado |
 | Testes de engines com WhatsApp | Intencionalmente não executados; nenhuma conta real | Não executado |
 
-## Diagnóstico do npm
+## Atualização da Missão 02.2
+
+### Diagnóstico de instalação
+
+| Comando/checagem | Resultado |
+|---|---|
+| Node/npm | `v24.22.3` / `11.19.1`; `.nvmrc` informa `22`, package requer `>=22.19` |
+| `npm config get registry` | `https://registry.npmjs.org/` |
+| `npm config get cache` | `/home/agent/.npm` (não gravável no sandbox atual) |
+| Proxy vars | `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY` e variantes minúsculas existem; valores omitidos para proteger credenciais/infra |
+| `npm config get proxy` / `https-proxy` | `null` nos campos npm; rota de rede é provida pelo ambiente |
+| `npm config get strict-ssl` | `true` |
+| `npm config get fetch-retries` | `2` |
+| `npm cache verify` (cache padrão) | Falhou antes de ler cache: `ENOENT` ao criar `/home/agent/.npm/_cacache`; não é falha de integridade |
+| `npm cache verify --cache /tmp/openwa-npm-cache` (inicial) | Aprovado, cache vazio: 0 entries/0 bytes |
+| `npm ci --cache /tmp/openwa-npm-cache --prefer-online --registry=https://registry.npmjs.org/ --no-audit --no-fund --loglevel=error` | Baixou dependências, depois falhou no `node-gyp rebuild` de `better-sqlite3`: `ENOENT` ao criar `/home/agent/.cache/node-gyp` |
+| Retry com `npm_config_devdir=/tmp/openwa-node-gyp`, cache acima, `--prefer-offline`, mesmo registry/flags | Aprovado; postinstall de OpenWA, patches locais previstos e `npm ci` aninhado do dashboard completaram. 269 backend packages e 1.028 dashboard packages adicionados. |
+| `npm cache verify --cache /tmp/openwa-npm-cache` após instalação | Aprovado: 1.067 entradas, 143.814.183 bytes verificados |
+
+#### Integridades registradas
+
+O log anterior da Missão 02, disponível apenas como saída resumida no histórico da tarefa (os arquivos `_logs` daquela execução não estavam no checkout), mostrava “tarball data ... seems to be corrupted” e tentativas de novo download. Não exibia hash recebido calculado; portanto, não é possível registrar honestamente um hash recebido ou provar truncamento. O lockfile declara estes SRI esperados, sem modificação:
+
+| Pacote | Versão | SRI SHA-512 esperado pelo lock |
+|---|---:|---|
+| `zod-to-json-schema` | 3.25.2 | `O/PgfnpT1xKSDeQYSCfRI5Gy3hPf91mKVDuYLUHZJMiDFptvP41MSnWofm8dnCm0256ZNfZIM7DSzuSMAFnjHA==` |
+| `@nestjs/common` | 11.2.12 | `MEhkx87c5yx4hXo1Hm+Mt5CMdY/unJ9cYrcyWss6QyzRDcpiZ6WTTEG35nGM6Ib//YZ487Rdcp5oVYzCbz9/CQ==` |
+| `better-sqlite3` | 13.2.0 | `Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==` |
+
+`npm ci` posterior passou sem integrity warnings com essas mesmas lockfiles e SRI; cache isolado passa `npm cache verify`. Evidência aponta para cache/path e HOME/cache de build inacessíveis na máquina anterior, não para lockfile divergente. O primeiro erro nativo foi especificamente diretório de cache de headers não gravável, corrigido com `npm_config_devdir` em `/tmp`. TLS, strict-ssl e integrity checks permaneceram ativos. `package.json`, os três lockfiles e seus hashes Git permaneceram inalterados.
+
+### Homologação da base original
+
+| Comando | Resultado | Classificação |
+|---|---|---|
+| `npm test -- --runInBand` com `umask 0077` | `sqlite-file-permissions.spec.ts` esperava 0644, recebeu 0600 | Execução interrompida após diagnóstico ambiental (`umask` atual 0077) |
+| `umask 022; npm test -- --runInBand` | 958 suítes totais: 942 aprovadas, 2 falhas, 14 skipped; 26.284 testes aprovados, 3 falhos, 181 skipped | Falhou (resumo integral coletado) |
+| Repetição isolada `npx jest --runInBand src/modules/media/ffmpeg-run.spec.ts` | 16 passed, 2 failed: processos netos continuam observáveis após kill de grupo | Falhou reproduzivelmente no contêiner |
+| Repetição isolada `npx jest --runInBand src/modules/status/status-post-media-url-refusal.spec.ts` | 9 passed, 1 failed por timeout de 5 s no caso redirect | Falhou reproduzivelmente com rede do ambiente |
+| `cd dashboard && npm test` | 3.096 testes, 3.096 aprovados, 0 falhas/skips | Aprovado |
+| `npm run test:scripts` | 511 testes, 511 aprovados | Aprovado |
+| `npx tsc --noEmit -p tsconfig.json` | Exit 0 | Aprovado |
+| `cd dashboard && npm run typecheck` | Exit 0 | Aprovado |
+| `npm run build:all` | Nest build + dashboard `tsc -b` + Vite; 3.179 módulos transformados; exit 0 | Aprovado |
+| `npm run openapi:check` | Geração de `/tmp/openapi.generated.json`, 166 paths; diff sem saída; exit 0 | Aprovado |
+| `NODE_ENV=production PORT=28785 MAIN_DATABASE_NAME=/tmp/openwa-mission02-main.sqlite DATABASE_NAME=/tmp/openwa-mission02-data.sqlite ENABLE_SWAGGER=true npm run start:prod` | Startup confirmado, SQLite sem Redis; sem sessão conectada | Aprovado |
+| `curl` em `/api/health`, `/api/docs-json`, `/` | Todos HTTP 200; JSON OpenAPI 697.544 bytes, dashboard HTML 634 bytes | Aprovado |
+| Encerramento + novo curl do health | Processo encerrado; conexão recusada | Aprovado |
+| `umask 022; npm run test:e2e -- --runInBand` | Iniciado, mas a sessão perdeu transporte por indisponibilidade/reconexão do ambiente; processo e resultado final não recuperáveis | Inconclusivo/não executado até o fim |
+| Integração com WhatsApp/contas reais | Não realizada | Intencionalmente não executada |
+
+As execuções produziram avisos React `act(...)`, logs simulados de erros, mensagem tardia do logger Jest, e `MaxListenersExceededWarning`; não são contabilizados como falhas adicionais salvo as três contadas pelo Jest. A primeira falha ambiental de permissões não ocorreu na repetição com `umask 022`.
+
+## Diagnóstico original do npm
 
 O `npm ci` usa o lockfile committed e preserva integrity checks. A saída observada reportou integrities esperadas, mas conteúdo recebido não validado como correspondente, em muitas URLs do mesmo host `registry.npmjs.org`. Sem uma captura confiável de bytes/headers, não se afirma se é registry, cache ou proxy. Não foram removidos hashes, desabilitadas verificações, nem alterados package/lockfiles. Corrigir acesso/rede e tentar novamente é pré-requisito para a matriz de builds.
 
