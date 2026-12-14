@@ -90,7 +90,8 @@ O log anterior da Missão 02, disponível apenas como saída resumida no histór
 | `NODE_ENV=production PORT=28785 MAIN_DATABASE_NAME=/tmp/openwa-mission02-main.sqlite DATABASE_NAME=/tmp/openwa-mission02-data.sqlite ENABLE_SWAGGER=true npm run start:prod` | Startup confirmado, SQLite sem Redis; sem sessão conectada | Aprovado |
 | `curl` em `/api/health`, `/api/docs-json`, `/` | Todos HTTP 200; JSON OpenAPI 697.544 bytes, dashboard HTML 634 bytes | Aprovado |
 | Encerramento + novo curl do health | Processo encerrado; conexão recusada | Aprovado |
-| `umask 022; npm run test:e2e -- --runInBand` | Iniciado, mas a sessão perdeu transporte por indisponibilidade/reconexão do ambiente; processo e resultado final não recuperáveis | Inconclusivo/não executado até o fim |
+| Primeira `umask 022; npm run test:e2e -- --runInBand` | Sessão perdeu transporte por reconexão; resultado daquela execução não recuperável | Inconclusivo |
+| Repetição `umask 022; npm run test:e2e -- --runInBand` com log em `/tmp/openwa-e2e-mission02.log` | 41 suítes: 34 pass, 7 skipped; 460 testes: 410 pass, 50 skipped, 0 falhas; exit 0 | Aprovado (a suíte e2e desabilita 7 lanes condicionais) |
 | Integração com WhatsApp/contas reais | Não realizada | Intencionalmente não executada |
 
 As execuções produziram avisos React `act(...)`, logs simulados de erros, mensagem tardia do logger Jest, e `MaxListenersExceededWarning`; não são contabilizados como falhas adicionais salvo as três contadas pelo Jest. A primeira falha ambiental de permissões não ocorreu na repetição com `umask 022`.
