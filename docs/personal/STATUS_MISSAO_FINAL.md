@@ -23,7 +23,7 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.
 - [ ] Traduzir interface, descrições e mensagens do Swagger sem alterar o contrato OpenAPI.
 - [x] Runner Windows compilou a API, dashboard, tray e instalador, e passou o autoteste sintético criptográfico/restauração.
-- [ ] Corrigir o run `49197116253`: o setup terminou com código 0, mas o serviço `OpenWAPersonalService` não foi registrado. O run `49198489564` repete a instalação com logs de Inno/PowerShell; validar a instalação, atalhos, serviço, controles da bandeja e desinstalação após identificar a causa.
+- [ ] Corrigir o run `49197116253`: o setup terminou com código 0, mas o serviço `OpenWAPersonalService` não foi registrado. O run `49199323297` repete a instalação com logs de Inno/PowerShell no HEAD atual; validar a instalação, atalhos, serviço, controles da bandeja e desinstalação após identificar a causa.
 - [ ] Validar no runner Windows o backup/restauração do banco SQLite, sessões e mídias, incluindo reabertura de serviço e rollback; revisar acesso à senha e limpeza do ZIP temporário.
 - [ ] Gerar e validar o instalador/desinstalador x64 em runner Windows; disponibilizá-lo somente como artefato de Actions, sem release.
 - [ ] Traduzir interface, descrições, parâmetros e respostas do Swagger para pt-BR e inglês, mantendo a estrutura OpenAPI inalterada.
@@ -45,5 +45,5 @@ O diagnóstico consolidado dos testes de referência está em `RELATORIO_MISSAO0
 ## Limitações operacionais já verificadas
 
 - O ambiente de trabalho atual é Linux e não tem `dotnet`, Wine nem Inno Setup instalados; portanto não valida diretamente um executável Windows.
-- Na Missão 02.3, a integração não tinha permissão para consultar Actions (HTTP 403). Na Missão Final, o runner hospedado acessível compilou/pacotou o instalador e executou o autoteste; a instalação falhou por serviço ausente. O run de diagnóstico `49198489564` ainda está em andamento.
+- Na Missão 02.3, a integração não tinha permissão para consultar Actions (HTTP 403). Na Missão Final, o runner hospedado acessível compilou/pacotou o instalador e executou o autoteste; a instalação falhou por serviço ausente. O run de diagnóstico atualizado `49199323297` ainda está em andamento.
 - As falhas herdadas do runner em FFmpeg e DNS/SSRF estão classificadas em `RELATORIO_MISSAO02_3.md`; não devem ser ocultadas, ignoradas ou “corrigidas” relaxando controles.
