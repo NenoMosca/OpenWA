@@ -30,6 +30,7 @@
 | `npm run openapi:check` | Aprovado; snapshot da versão 0.37.0 com 166 paths corresponde ao documento gerado. |
 | `npm run i18n:check` em `dashboard/` | Aprovado; 14 catálogos, 1.245 chaves cada. |
 | `node --experimental-strip-types --test src/i18n/detect-language-default.test.ts` em `dashboard/` | 1 teste aprovado; pt-BR inicial. |
+| `npm audit --omit=dev` raiz/dashboard | Raiz: 15 moderadas, 0 altas/críticas, sem correção automática. Dashboard: 0. Ver `SEGURANCA_MISSAO_FINAL.md`. |
 | Actions `49197116253` — dependências e build API/dashboard | Aprovados em `windows-2022`. |
 | Actions `49197116253` — publish .NET e compilação do instalador | Aprovados no runner `windows-2022`. |
 | Actions `49197116253` — autoteste criptográfico de backup/restauração | Aprovado como etapa da montagem do payload. |

@@ -18,6 +18,7 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [x] Criado [guia de instalação Windows](INSTALACAO_WINDOWS.md) com limites atuais explicitados.
 - [x] Implementado na bandeja o fluxo de backup/restauração criptografado e um teste sintético de cifra, restauração, senha incorreta e caminho ZIP malicioso. O código está commitado em `3e25825e0`; o autoteste desse commit passou em Actions, mas a instalação do pacote falhou por serviço ausente.
 - [x] Registrados controles e pendências em [relatório de segurança](SEGURANCA_MISSAO_FINAL.md).
+- [x] Auditoria npm das dependências de produção: 15 vulnerabilidades moderadas transitivas na raiz, 0 altas/críticas e 0 no dashboard; atualizações sem correção automática continuam pendentes.
 - [x] Preservado o comportamento de tombstone e limpeza de mensagens revogadas para todas as conversas.
 - [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat. Sem esta camada, não ativar o arquivo de conteúdo de terceiros.
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.

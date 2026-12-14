@@ -26,6 +26,19 @@ Este registro cobre o código de empacotamento Windows e a preservação da post
 - A tradução integral do Swagger e a revisão da API para erros não exporem dados sensíveis também permanecem pendentes.
 - Nenhuma sessão real do WhatsApp foi conectada; a compatibilidade do ciclo de QR, persistência com os dois engines e isolamento ao nível de conta ainda precisa de homologação consentida fora do teste sintético.
 
+## Auditoria das dependências de produção
+
+Executado em 2026-12-14, sem atualizar manifests ou lockfiles:
+
+| Comando | Resultado |
+|---|---|
+| `npm audit --omit=dev` na raiz | 15 vulnerabilidades moderadas; 0 baixas, altas ou críticas. O audit não indicou correção automática disponível (`fixAvailable: false`). |
+| `npm audit --omit=dev` em `dashboard/` | 0 vulnerabilidades reportadas. |
+
+As dependências diretas da raiz envolvidas nas cadeias reportadas são `@modelcontextprotocol/sdk`, `@whiskeysockets/baileys`, `dockerode` e `whatsapp-web.js`. As cadeias passam por vulnerabilidades reportadas em Hono/`@hono/node-server`, `protobufjs`/`protococktail`, `glob`, `minimatch`, `archiver` e utilitários de ZIP. O audit classifica os achados como moderados. Entre os avisos publicados estão [GHSA-4m76-xfj5-7975](https://github.com/advisories/GHSA-4m76-xfj5-7975) (Hono mount bypass), [GHSA-vr58-973w-rrxh](https://github.com/advisories/GHSA-vr58-973w-rrxh) e [GHSA-85hq-9rm8-3w8q](https://github.com/advisories/GHSA-85hq-9rm8-3w8q) (protobufjs), [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) (glob) e [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (minimatch). A transitividade real e a aplicabilidade dependem do caminho de execução; isso exige triagem antes de atualizar dependências fixas ou declarar risco explorável.
+
+Nenhuma dependência foi alterada para mascarar o resultado. Atualizações compatíveis e patches upstream permanecem necessários antes de chamar o pacote de pronto para distribuição.
+
 ## Evidência de validação
 
 Consultar o workflow `.github/workflows/personal-windows-package.yml` na branch `task/mission-02-2` e os resultados reais registrados em `STATUS_MISSAO_FINAL.md`. Este documento deve ser atualizado com o SHA-256 do instalador somente quando o workflow produzir e validar o artefato.
