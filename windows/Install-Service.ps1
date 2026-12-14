@@ -25,8 +25,12 @@ if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
 }
 
 $serviceBinPathArgument = 'binPath= ' + $binaryPath
-& sc.exe create $serviceName $serviceBinPathArgument 'start= auto' 'obj= NT AUTHORITY\LocalService' 'DisplayName= OpenWA Personal' | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Não foi possível criar o serviço OpenWA Personal.' }
+$createOutput = & sc.exe create $serviceName $serviceBinPathArgument 'start= auto' 'obj= NT AUTHORITY\LocalService' 'DisplayName= OpenWA Personal' 2>&1
+$createExitCode = $LASTEXITCODE
+if ($createExitCode -ne 0) {
+  $details = ($createOutput | ForEach-Object { $_.ToString().Trim() }) -join ' '
+  throw "Não foi possível criar o serviço OpenWA Personal (sc.exe exit $createExitCode): $details"
+}
 & sc.exe description $serviceName 'Serviço local do OpenWA Personal.' | Out-Null
 & sc.exe failure $serviceName reset= 86400 actions= restart/5000/restart/15000/restart/30000 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Não foi possível configurar a recuperação automática do serviço.' }
