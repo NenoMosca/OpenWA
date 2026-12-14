@@ -1,25 +1,26 @@
 # Relatório final — OpenWA Personal
 
-Este relatório substitui os resumos de status anteriores como índice consolidado. Os diagnósticos/evidências históricos das Missões 02, 02.2 e 02.3 foram preservados nos respectivos arquivos.
+## Escopo entregue
 
-## Implementação incorporada
+- Anti-Delete/Anti-Edit, autorização expressa por sessão/conversa, histórico na conversa original e comportamento usual nas conversas sem autorização.
+- Arquivamento consentido de texto/imagem/vídeo/áudio/documento; exclusão de view-once; retenção, expurgo, revogação, isolamento e backup/restauração.
+- Dashboard em pt-BR e inglês, catálogo verificado automaticamente; Swagger traduzido preservando contrato.
+- SDKs, auditoria de dependências, guias em português, serviço Windows, bandeja, atalhos, instalador/atualizador e desinstalador.
 
-- Consentimento operacional com escopo exato por sessão/conversa, captura de mensagem apagada/editada, histórico no thread original, arquivo autorizado de mídias, retenção, expurgo e revogação.
-- Exclusão de mídia de visualização única do arquivo e inclusão das novas estruturas no backup/importação.
-- Dashboard pt-BR e inglês com cobertura de paridade; Swagger recursivamente traduzido preservando paths, nomes técnicos, schemas e contratos.
-- SDKs de JavaScript, Python, PHP, Go e Java atualizados para arquivo/consentimento e consulta de histórico.
-- Correções documentais, de DTO estrito, permissões/roles e auditoria de dependências descritas nos arquivos vinculados abaixo.
+## Evidências
 
-## Resultado verificável
+O CI Linux `49313492640` passou no SHA base `8038f332eabffc42da65d004326b08ee33514334`: backend 26.353 aprovados/183 ignorados; E2E 460/460; dashboard 3.098/3.098 sem ignorados; documentação 971/971; scripts 511/511; PostgreSQL 2.749 aprovados/32 ignorados; segurança, lint, TypeScript, OpenAPI, build de produção e Docker aprovados. Skips são informados e não somados a aprovados. Os valores completos e os checks associados ao head atual estão no [relatório de testes](RELATORIO_TESTES_FINAL.md) e no PR #1.
 
-Consultar [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md) para os comandos e resultados completos, [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md) para a investigação individual dos advisories raiz e do dashboard e risco residual, [CHECKLIST_ACEITACAO_FINAL.md](CHECKLIST_ACEITACAO_FINAL.md) para os critérios e [HANDOFF_MISSAO03.md](HANDOFF_MISSAO03.md) para a homologação manual curta.
+A primeira validação Windows de baseline `49313492762` instalou e iniciou o serviço e passou API/dashboard/Swagger em português/inglês, mas o check falhou ao procurar o atalho Desktop apenas em um diretório. Não publicou artefato. A verificação agora procura Desktop do usuário e comum; o novo workflow exige o checkout do head do PR, compara o SHA do checkout e inclui `SOURCE-COMMIT.txt` no pacote. Use apenas o resultado do check Windows no head atual e valide o manifesto SHA-256 do mesmo artefato.
 
-Na data desta revisão, builds/typecheck, OpenAPI, i18n, SDKs, scripts, testes dirigidos de funcionalidades, e auditorias npm passaram. O dashboard completo passou 3.098/3.098 sem ignorados. A regressão E2E local passou 410 testes sem falhas; 50 testes de Redis foram ignorados porque não há Redis local, e o CI exige esse serviço antes de executar a mesma suíte. A pesquisa passou isolada 11/11. Os testes de sessão passaram 104/104, e um SQLite descartável confirmou duas sessões, consentimento e snapshot após reabertura. O backend completo precisa passar no próximo CI: no run 302 a coleta foi bloqueada por dependências incompatíveis, corrigidas localmente. O CI também motivou adicionar defaults UUID às novas tabelas PostgreSQL. O Windows run 49298862390 passou instalação, serviço, API, dashboard e Swagger, mas falhou no caminho esperado dos atalhos; o workflow agora verifica o menu comum correto. Esses ajustes aguardam o próximo commit e runner final.
+## Segurança e limites
 
-## Segurança e consentimento
+Os 17 advisories moderados de referência foram avaliados individualmente; os audits atuais de dependências raiz, dashboard e SDK JS estão limpos. Os controles SSRF, autenticação, autorização, TLS, isolamento e permissões foram mantidos. O [relatório de segurança](RELATORIO_SEGURANCA_FINAL.md) detalha correções e riscos residuais.
 
-Não foi conectada conta real. O recurso registra uma atestação do operador; não autentica participantes, não comprova que consentiram e não substitui prova externa. Só habilite retenção em conversas com autorização válida obtida externamente. A assinatura Authenticode está ausente; o SHA-256 publicado no mesmo run verifica integridade, não identidade do publicador.
+O programa registra a atestação do operador. Não autentica participantes, não confirma sua anuência, não valida documentos e não presume consentimento. A autorização deve ser obtida e conservada externamente antes de ativar arquivamento. Não foi conectada conta real.
 
-## Encerramento
+O executável não possui assinatura Authenticode. O SHA confirma integridade relativa ao manifesto, mas não prova a identidade do publicador; o SmartScreen pode exibir aviso. O runner não permite conferir visualmente a bandeja nem operar os diálogos de backup/restauração; o [handoff](HANDOFF_MISSAO03.md) contém uma homologação manual curta.
 
-O produto só deve ser marcado como concluído após o próximo CI aprovar a regressão backend, E2E com Redis, SDKs e smoke PostgreSQL, e o pacote Windows ser produzido no commit final com manifesto conferido. A interação visual da bandeja ainda exige homologação manual no Windows. O PR #1 deve permanecer aberto e direcionado à branch `personal`; não realizar merge nem publicar release.
+## Estado do GitHub
+
+PR #1 continua aberto e direcionado a `personal`. `main` permanece intacta. Nenhum merge automático ou release pública foi realizada. O artefato Windows só deve ser usado quando o check Windows do head atual tiver sucesso e o `SOURCE-COMMIT.txt` coincidir com esse head.

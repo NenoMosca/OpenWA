@@ -28,6 +28,17 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Verify packaged source commit
+        shell: pwsh
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:EXPECTED_HEAD) { throw "Expected source commit $env:EXPECTED_HEAD but checked out $actual." }
+          Write-Host "Packaging source commit $actual."
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -64,6 +75,15 @@ jobs:
           PUPPETEER_CACHE_DIR: ${{ runner.temp }}\openwa-puppeteer
         shell: pwsh
         run: ./windows/build-package.ps1
+
+      - name: Record source commit in package output
+        shell: pwsh
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          $actual = (git rev-parse HEAD).Trim()
+          if ($actual -ne $env:EXPECTED_HEAD) { throw "Expected source commit $env:EXPECTED_HEAD but checked out $actual." }
+          Set-Content -Path './windows/output/SOURCE-COMMIT.txt' -Value $actual -Encoding ascii -NoNewline
 
       - name: Install, smoke-test, update and uninstall package
         shell: pwsh
@@ -134,8 +154,11 @@ jobs:
             }
             if ($target -ne $webShortcut.Target) { throw "Start Menu shortcut target is incorrect: $($webShortcut.Name)" }
           }
-          $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenWA Personal.lnk'
-          if (-not (Test-Path $desktopShortcut)) { throw 'The default desktop shortcut was not created.' }
+          $desktopShortcut = @(
+            Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenWA Personal.lnk'
+            Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'OpenWA Personal.lnk'
+          ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $desktopShortcut) { throw 'The default desktop shortcut was not created in either the user or common desktop.' }
           $tray = Start-Process -FilePath $desktopApp -PassThru
           Start-Sleep -Seconds 5
           if ($tray.HasExited) { throw 'The tray application exited during startup.' }
@@ -192,5 +215,6 @@ jobs:
           path: |
             windows/output/OpenWA-Personal-Setup.exe
             windows/output/SHA256SUMS.txt
+            windows/output/SOURCE-COMMIT.txt
           if-no-files-found: error
           retention-days: 30

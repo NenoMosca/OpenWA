@@ -1,47 +1,34 @@
 # OpenWA Personal — estado consolidado
 
-Atualização: 2026-12-14. Este estado incorpora as evidências das Missões 02, 02.2 e 02.3 ao trabalho final. Nenhuma Missão 03 foi iniciada.
+Atualização: 2026-12-14. Este documento resume a implementação e a homologação no PR #1.
 
 ## GitHub e preservação
 
-- Desenvolvimento atual em `task/mission-final-features`, derivada da branch de tarefa do PR #1.
-- O PR #1 mantém como destino `personal`; não houve merge.
-- `main` permaneceu intacta. Nenhuma release pública foi criada.
-- As alterações corretivas desta etapa ainda precisam ser commitadas e publicadas no PR. O Actions final deve usar o SHA consolidado.
+- PR #1 permanece aberto para `personal`; não houve merge nem release pública.
+- `main` permanece em `ebdd6a77b13fe8473a5cef63bb6ac6bcfc020ab2` e `personal` em `f81405642f4ecc31b85cc8028530aeb36dcfb6cc`.
+- `2361e898cc91f25cdf3be8cc1091957ac8b1b559` foi preservado na história da branch do PR.
+- Artefatos Windows devem ser aceitos somente do run bem-sucedido ligado ao head SHA atual do PR. O workflow exige head checkout, valida-o e grava `SOURCE-COMMIT.txt` no artefato.
 
-## Funcionalidades consolidadas
+## Funcionalidades
 
-- Anti-Delete e Anti-Edit em conversas exatas para as quais o operador registrou autorização explícita.
-- Snapshots incorporados à mensagem original no histórico da conversa; sem autorização, mantém-se a limpeza normal.
-- Arquivamento autorizado de texto, imagem, vídeo, áudio e documento; visualização única não é arquivada.
-- Retenção limitada, expurgo e revogação que elimina os dados daquele escopo.
-- Backup/exportação e restauração/importação incluem consentimentos e snapshots.
-- Dashboard oferece ações de autorização e histórico; cinco SDKs cobrem os novos endpoints e a opção de leitura de histórico.
-- Dashboard possui 1.261 chaves em cada catálogo e a cobertura de paridade é automatizada. Swagger traduz `title`, `summary` e `description` recursivamente com chaves de idioma pt-BR/inglês; paths, schemas e identificadores permanecem inalterados.
-- Windows: instalador, serviço, bandeja, atalhos e pacote com auto-teste sintético de backup. O run 49298862390 instalou e iniciou serviço/API/dashboard/Swagger; o smoke falhou no caminho de menu individual. A checagem foi corrigida para o menu comum do modo admin e aguarda o próximo runner.
+- Anti-Delete/Anti-Edit autorizados com escopo exato de sessão/conversa e histórico na mensagem original.
+- Arquivo de textos, imagens, vídeos, áudios e documentos após atestação; visualização única fica excluída.
+- Retenção configurável e finita, expurgo e revogação com limpeza do escopo; sem autorização, mantém-se o comportamento original.
+- Isolamento entre sessões/conversas e backup/restauração das novas estruturas.
+- Dashboard pt-BR e inglês; 1.261 chaves × 14 catálogos com verificação automática. Swagger traduz títulos, resumos e descrições preservando paths, schemas e nomes técnicos.
+- SDKs JavaScript, Python, PHP, Go e Java atualizados.
+- Instalador/serviço/bandeja Windows, atalhos, recuperação, atualização e desinstalação com preservação/remoção de dados.
 
-## Validações observadas nesta etapa
+## Homologação e leitura dos resultados
 
-- API NestJS: `npm run build` aprovado.
-- Dashboard: `npm run typecheck` e `npm run build` aprovados; 3.179 módulos compilados.
-- Tradução dashboard: `npm run i18n:check` aprovado com 14 catálogos/1.261 chaves.
-- OpenAPI: snapshot 0.37.0/167 paths sincronizado.
-- SDK: 579 pares de contrato conformes; 162 schemas e 125 paths cobertos pelos cinco SDKs.
-- Scripts: 511 testes aprovados, sem falhas ou ignorados.
-- `npm audit`: raiz e dashboard sem advisories após os overrides documentados.
-- E2E completo local após corrigir Jest: 34 suites/410 testes executados passaram sem falha; 7 suites/50 casos exigem Redis e foram ignorados no host sem serviço local. A busca isolada passou 11/11 dentro do timeout original. O CI fornece Redis e falha caso o serviço esteja ausente.
-- Dashboard completo final: 3.098/3.098 aprovados, zero falhas/ignorados após atualizar fixtures de `includeAuthorizedHistory=true` e acessibilidade do foco.
-- Backend completo: tentativa local interrompida após 43 minutos sem sumário; o run 302 não coletou suítes por incompatibilidade de Jest `test-exclude`/`glob`, agora resolvida. Fixtures corrigidas foram validadas em testes dirigidos (96 e 104 aprovados), e o PostgreSQL recebeu migração de UUID; falta CI completo no commit final.
+No run CI de baseline `49313492640`, no commit `8038f332eabffc42da65d004326b08ee33514334`, todos os jobs Linux passaram. Resultados: backend 26.353 aprovados e 183 ignorados (14 suítes); E2E 460/460; dashboard 3.098/3.098 sem ignorados; docs 971/971; scripts 511/511; PostgreSQL 2.749 aprovados e 32 ignorados; lint/TypeScript, audit, OpenAPI, SDK, produção e Docker aprovados. Testes ignorados estão contados separadamente e não são homologações. Use os checks do head atual do PR como estado final após a publicação das evidências documentais.
 
-Detalhes dos comandos e limitações estão em [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md). Os 17 advisories iniciais e correções estão em [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md). A história documental das missões anteriores permanece preservada nos relatórios de Missão 02.
+O run Windows `49313492762`, no mesmo commit, instalou o pacote e aprovou serviço, API, dashboard, Swagger em pt-BR/inglês e atalhos do menu Iniciar, mas falhou ao procurar o atalho de área de trabalho apenas no perfil do usuário. O smoke foi corrigido para verificar tanto a área de trabalho do usuário quanto a comum. A nova execução também fixa e registra o SHA exato do PR. Use apenas o check Windows verde ligado ao SHA atual; as execuções anteriores não geraram artefato válido.
 
-## Limite do consentimento
+O CI Linux e o relatório de testes apresentam os resultados, comandos e limites. A etapa final de entrega é verificar que a execução Windows do head atual publicou executável e manifesto; após o build, conferir `SOURCE-COMMIT.txt` e SHA-256 do mesmo artefato.
 
-O software registra a atestação do operador e aplica as regras de escopo/retenção/revogação. Ele não identifica participantes nem confirma que consentiram. O operador deve obter e guardar autorização por um meio externo antes de ativar a retenção.
+## Segurança
 
-## Critérios ainda sem aprovação final
+Os 17 advisories moderados de referência foram avaliados individualmente. Os audits finais das árvores raiz, dashboard e SDK JavaScript reportaram zero; as correções compatíveis e os limites residuais estão no [relatório de segurança](RELATORIO_SEGURANCA_FINAL.md). Proteções SSRF/TLS, autorização, escopo e permissões não foram desativadas.
 
-1. CI final para backend, E2E com Redis e smoke PostgreSQL.
-2. Execução Windows após o commit definitivo, artefato e manifesto SHA do mesmo run.
-3. Conferência interativa da bandeja e operação visual de backup/restauração em Windows.
-4. Commit e atualização do PR #1, sem merge automático.
+Não conectamos contas reais. O consentimento é uma declaração do operador; o software não autentica participantes nem comprova anuência. Obtenha autorização válida por meios externos. A ausência de Authenticode pode produzir aviso SmartScreen de editor desconhecido.

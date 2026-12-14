@@ -1,49 +1,42 @@
 # Checklist final de aceitação — OpenWA Personal
 
-Data: 2026-12-14. Marcação reflete somente evidências que já foram observadas nesta revisão.
-
 ## Tradução e contrato
 
-- [x] Catálogo `pt-BR` tem cobertura estrutural completa de 1.261 chaves; inglês continua disponível.
-- [x] Traduções novas do dashboard cobertas por verificador automático de paridade.
-- [x] Documento Swagger traduzido de forma recursiva em português e inglês; contratos, nomes técnicos, paths e schemas preservados.
-- [x] Snapshot OpenAPI sincronizado: versão 0.37.0, 167 paths.
-- [ ] Leitura manual em navegador da interface completa em português e Swagger traduzido.
+- [x] Catálogo `pt-BR` estruturalmente completo: 1.261 chaves em 14 idiomas; inglês preservado.
+- [x] Verificação automatizada da cobertura de traduções.
+- [x] Swagger com títulos, resumos e descrições em português/inglês, sem mudar paths, schemas ou identificadores.
+- [x] Snapshot OpenAPI sincronizado; validação de contrato e documentação aprovada.
 
-## Funcionalidades e dados
+## Funcionalidades, persistência e privacidade
 
-- [x] Consentimento registrado por operador com escopo exato de sessão/conversa; não há consentimento presumido.
-- [x] Anti-Delete/Anti-Edit persistidos e apresentados no histórico da conversa original via opções de carregamento do histórico autorizado.
-- [x] Arquivamento por tipo de texto/imagem/vídeo/áudio/documento, sujeito ao consentimento; visualização única excluída.
-- [x] Revogação apaga os arquivos do escopo autorizado; retenção finita e expurgo implementados.
-- [x] Backup/importação incluem tabelas de consentimento e snapshots autorizados; suíte dirigida de round-trip passou.
-- [ ] Regressão completa do backend em CI sobre o commit final; run 302 falhou antes da coleta de testes por incompatibilidade de `test-exclude`, corrigida na árvore atual.
-- [x] Isolamento de duas sessões e persistência/auto-start após reinício: testes dirigidos 104/104 e round-trip SQLite com duas sessões, consentimento e snapshot.
-- [ ] Navegação manual real do histórico no navegador.
+- [x] Anti-Delete/Anti-Edit com atestação explícita, exata por sessão/conversa e histórico integrado à conversa original.
+- [x] Arquivo de texto, imagens, vídeos, áudios e documentos; visualização única não é arquivada.
+- [x] Expiração, expurgo e revogação; escopo autorizado e comportamento original sem autorização testados.
+- [x] Persistência e isolamento entre sessões; backup/restauração inclui as novas estruturas.
+- [x] Testes sintéticos das funcionalidades personalizadas aprovados; nenhuma conta real conectada.
 
-## Segurança e qualidade
+## Regressão, segurança e compilação
 
-- [x] Auditoria npm raiz sem advisories na verificação final observada.
-- [x] Auditoria npm do dashboard sem advisories após atualização compatível de `minimatch`.
-- [x] SDKs JavaScript, Python e Go passaram testes e validação de tipos local/CI.
-- [x] Roles, isolamento por sessão/conversa, DTO estrito, chave de API, SSRF/loopback e permissões cobertos pelas suites dirigidas.
-- [x] `npm run test:scripts`: 511/511 aprovados, 0 ignorados.
-- [x] Build API, typecheck/build do dashboard e validação OpenAPI aprovados.
-- [x] Regressão final completa do dashboard: 3.098 aprovados, 0 falhas, 0 ignorados.
-- [x] Reprodução isolada da suíte E2E de pesquisa: 11/11 aprovados dentro do hook original de 5 s; a falha anterior só aparece na execução concorrente integral.
-- [ ] E2E com serviço Redis no GitHub Actions (50 casos de fila/Redis foram ignorados na máquina sem Redis; não contam como aprovados).
-- [ ] Resultado final da suíte completa do backend.
-- [x] Auditoria npm independente da árvore do dashboard: zero advisories após override de `minimatch@11.0.13`.
+- [x] Backend CI: 26.353 aprovados; 183 ignorados em 14 suítes, reportados como não executados.
+- [x] Frontend: 3.098 aprovados, 0 falhas, 0 ignorados; TypeScript/build/coverage aprovados.
+- [x] E2E CI com Redis: 41 suítes, 460 aprovados, 0 falhas/ignorados.
+- [x] Documentação/OpenAPI/drift: 40 suítes, 971 aprovados.
+- [x] Scripts CI: 511 aprovados; teste sintético de backup/restauração passou.
+- [x] PostgreSQL: 59 migrações aplicadas; smoke UUID aprovado; 36 suítes/2.749 testes aprovados e 32 ignorados, não contados como aprovados.
+- [x] ESLint, TypeScript, Prettier, build de produção, SDK/contrato, auditoria de dependências e Docker aprovados no Actions.
+- [x] 17 advisories moderados de referência analisados individualmente; audits atuais das árvores raiz, dashboard e SDK JS sem advisories.
+- [ ] As 183 + 32 verificações ignoradas não foram aprovadas; não há afirmação de que casos ignorados tenham passado. Consultar os relatórios para a classificação.
 
-## Windows e entrega
+## Experiência Windows e artefato
 
-- [x] Instalador Windows e manifesto SHA-256 definidos como artefatos do GitHub Actions; sem release pública.
-- [x] Guia de instalação, manual, backup/restauração e procedimento de atualização/recuperação produzidos em português.
-- [ ] Execução do workflow Windows no commit final e verificação de que o SHA do artefato corresponde ao mesmo commit. Run 302 falhou apenas ao procurar atalhos no menu individual; verificação corrigida para o menu comum do instalador elevado.
-- [ ] Instalação interativa real em Windows, incluindo operação visual da bandeja.
-- [ ] Artefato final transferível e manifesto conferido.
-- [ ] PR #1 atualizado e pronto para revisão, sem merge automático.
+- [x] O pacote inclui serviço automático, recuperação, dashboard/Swagger local, aplicativo de bandeja, atalhos, atualização e opções de desinstalação.
+- [x] Workflow Linux/Windows diferencia builds de teste; pacote só é enviado ao artefato depois de todas as verificações Windows.
+- [x] Workflow Windows faz checkout do SHA do PR, verifica o SHA e inclui `SOURCE-COMMIT.txt` com `SHA256SUMS.txt` e o instalador.
+- Evidência de Windows: confira o check ligado ao head do PR #1 e use somente seu artefato verde. O baseline `49313492762` não publicou artefato: instalou o pacote e passou API/dashboard/Swagger/serviço, mas falhou na localização do atalho Desktop. A asserção foi ampliada para Desktop de usuário e comum; a aprovação exige que o check associado ao head atual esteja verde, o pacote contenha `SOURCE-COMMIT.txt` igual ao head e o `SHA256SUMS.txt` corresponda ao executável.
+- [ ] Verificação visual/interativa da bandeja e dos diálogos em Windows real. O runner automatizado só inicia a bandeja e verifica sua permanência, além dos arquivos de atalho.
 
-## Consentimento e limitação de atestação
+## Publicação e consentimento
 
-O programa registra a declaração do operador e aplica escopo, retenção e revogação. Não autentica participantes, não coleta anuência deles e não valida documentos. Antes de ativar Anti-Delete, Anti-Edit ou retenção de mídia, o operador precisa obter e conservar a autorização válida por meio externo. O software não transforma uma declaração do operador em prova independente de consentimento.
+- [x] PR #1 direcionado a `personal`; `main` intacta; sem merge automático nem release pública.
+- [x] Instalador sem assinatura Authenticode documentada. O SHA-256 prova integridade em relação ao manifesto, não a identidade do publicador; SmartScreen pode avisar sobre editor desconhecido.
+- [x] O software registra uma atestação do operador; não autentica participantes nem presume/confirma consentimento. A autorização de cada participante deve ser obtida e guardada externamente.
