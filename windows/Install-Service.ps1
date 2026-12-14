@@ -7,19 +7,16 @@ $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
 
 New-Item -Path (Join-Path $stateRoot 'data/logs') -ItemType Directory -Force | Out-Null
 Start-Transcript -Path (Join-Path $stateRoot 'install-service.log') -Append | Out-Null
-$acl = New-Object System.Security.AccessControl.DirectorySecurity
-$acl.SetAccessRuleProtection($true, $false)
-$acl.SetOwner($currentSid)
-foreach ($sid in @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544', $currentSid.Value)) {
-  $identity = New-Object System.Security.Principal.SecurityIdentifier($sid)
-  $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
-    $identity, [System.Security.AccessControl.FileSystemRights]::FullControl,
-    [System.Security.AccessControl.InheritanceFlags]'ContainerInherit, ObjectInherit',
-    [System.Security.AccessControl.PropagationFlags]::None,
-    [System.Security.AccessControl.AccessControlType]::Allow)
-  $acl.AddAccessRule($rule)
-}
-Set-Acl -Path $stateRoot -AclObject $acl
+$stateAcl = @(
+  '/inheritance:r',
+  '/grant:r',
+  '*S-1-5-18:(OI)(CI)F',
+  '*S-1-5-19:(OI)(CI)F',
+  '*S-1-5-32-544:(OI)(CI)F',
+  "*$($currentSid.Value):(OI)(CI)F"
+)
+& "$env:SystemRoot\System32\icacls.exe" $stateRoot @stateAcl | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Não foi possível aplicar as permissões locais aos dados pessoais.' }
 
 if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
   Stop-Service -Name $serviceName -Force -ErrorAction SilentlyContinue
