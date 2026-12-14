@@ -54,7 +54,10 @@ Remove-Item $desktopOut -Recurse -Force
 $version = (Get-Content (Join-Path $repo 'package.json') -Raw | ConvertFrom-Json).version
 $installer = Join-Path $output 'OpenWA-Personal-Setup.exe'
 $iss = Join-Path $PSScriptRoot 'OpenWA-Personal.iss'
-& "$env:ProgramFiles(x86)\Inno Setup 6\ISCC.exe" $iss "/DAppVersion=$version" "/DSourceDir=$payload" "/DOutputDir=$output"
+$programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+$iscc = Join-Path $programFilesX86 'Inno Setup 6/ISCC.exe'
+if (-not (Test-Path $iscc)) { throw "Inno Setup compiler is missing at $iscc." }
+& $iscc $iss "/DAppVersion=$version" "/DSourceDir=$payload" "/DOutputDir=$output"
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $installer)) { throw 'Inno Setup did not produce OpenWA-Personal-Setup.exe.' }
 (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToLowerInvariant() + '  OpenWA-Personal-Setup.exe' |
   Set-Content -Path (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
