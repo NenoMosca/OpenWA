@@ -68,6 +68,11 @@ describe('archive-only media after retention removes the file', () => {
       repository,
       storage,
       config({ 'chatMedia.archiveEnabled': true, 'chatMedia.inlineMode': inlineMode, 'chatMedia.ttlDays': 1 }),
+      {
+        isAuthorized: async () => true,
+        withActiveConsent: async (_session: string, _chat: string, action: () => Promise<unknown>) => action(),
+        retentionDays: async () => 1,
+      } as never,
     );
 
   /** An inbound image row, archived by `archive` the way the projector does after persisting it. */

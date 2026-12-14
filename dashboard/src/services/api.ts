@@ -328,6 +328,24 @@ export interface Chat {
   muteExpiration?: number;
 }
 
+export interface ParticipantArchiveConsent {
+  participantId: string;
+  consentedAt: string;
+  evidence: string;
+}
+
+export interface ChatArchiveConsent {
+  id: string;
+  sessionId: string;
+  chatId: string;
+  participants: ParticipantArchiveConsent[];
+  retentionDays: number;
+  recordedByKeyId: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Engine-neutral message types (mirrors the backend's IWhatsAppEngine MessageType). The backend
 // normalizes raw engine tokens at the adapter boundary (#265/#270), so persisted rows, the
 // message.received/sent payloads, and the websocket all use these values.
@@ -410,6 +428,16 @@ export interface ChatMessage {
     /** On an HD copy (Baileys): the id of the standard-quality message it copies. */
     hdCopyOf?: string;
   };
+  /** Consent-scoped text revisions/deletion history. Absent unless the exact chat has active participant approval. */
+  authorizedHistory?: Array<{
+    version: number;
+    kind: 'edit' | 'revoke';
+    body: string | null;
+    messageType: string;
+    mediaAvailable: boolean;
+    archivedAt: string;
+    expiresAt: string;
+  }>;
 }
 
 // Live WhatsApp message from the engine history endpoint (not a persisted DB row): it carries `fromMe`
@@ -1170,6 +1198,24 @@ export const sessionApi = {
       return true;
     });
   },
+  getChatArchiveConsent: (id: string, chatId: string, signal?: AbortSignal) =>
+    request<ChatArchiveConsent | null>(
+      `/sessions/${enc(id)}/chats/archive-consent?chatId=${enc(chatId)}`,
+      { signal },
+    ),
+  setChatArchiveConsent: (
+    id: string,
+    input: { chatId: string; participants: ParticipantArchiveConsent[]; retentionDays?: number },
+  ) =>
+    request<ChatArchiveConsent>(`/sessions/${enc(id)}/chats/archive-consent`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    }),
+  revokeChatArchiveConsent: (id: string, chatId: string) =>
+    request<{ success: true }>(`/sessions/${enc(id)}/chats/archive-consent`, {
+      method: 'DELETE',
+      body: JSON.stringify({ chatId }),
+    }),
   // `messageIds` are the messages to acknowledge. Baileys acknowledges them one by one and, without any, only the
   // newest it holds; whatsapp-web.js reads the whole chat and ignores them.
   markChatRead: (id: string, chatId: string, messageIds?: string[]) =>
@@ -1216,7 +1262,7 @@ export const sessionApi = {
   // traffic keeps growing `total` after the fact, so comparing rows-held against it stops early.
   getChatMessages: (id: string, chatId: string, limit = 100, offset = 0) =>
     request<{ messages: ChatMessage[]; total: number }>(
-      `/sessions/${enc(id)}/messages?chatId=${enc(chatId)}&limit=${limit}&offset=${offset}`,
+      `/sessions/${enc(id)}/messages?chatId=${enc(chatId)}&limit=${limit}&offset=${offset}&includeAuthorizedHistory=true`,
     ),
   // Live history straight from WhatsApp (bypasses the DB): backfills a thread the gateway never
   // captured, e.g. a freshly paired session whose persisted store is still empty.

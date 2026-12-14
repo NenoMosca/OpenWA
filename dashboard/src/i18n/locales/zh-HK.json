@@ -381,6 +381,24 @@
       "noDateHits": "當天沒有已載入的訊息",
       "notLoaded": "早於此聊天中已載入的訊息。在聊天中向上捲動可載入較舊的訊息。",
       "open": "在聊天中搜尋"
+    },
+    "archiveConsent": {
+      "active": "已啟用授權封存",
+      "manage": "封存授權",
+      "title": "對話授權封存",
+      "description": "此授權只適用於此對話：{{chatId}}。",
+      "instructions": "請記錄每位參與者的明確同意。每行填寫準確的參與者 ID、ISO 8601 同意時間及簡短的證據說明。請勿填入訊息內容。所選保留期限顯示於下方；撤回同意會刪除封存。 此記錄是操作員的聲明；OpenWA 不會驗證同意者的身分，也不會自動核對目前參與者名單。請確認所有目前參與者都已授權封存。",
+      "participants": "參與者同意記錄",
+      "format": "參與者 JID | ISO 時間 | 證據說明",
+      "save": "儲存授權",
+      "revoke": "撤回並刪除封存",
+      "retention": "文字歷史保留 {{days}} 日。",
+      "history": "已授權歷史（{{count}}）",
+      "deletedVersion": "刪除前儲存的文字",
+      "editedVersion": "先前版本 {{version}}",
+      "downloadMedia": "下載已授權媒體",
+      "retentionDays": "保留期限（天）",
+      "retentionRange": "請輸入 1 至 365 天的整數。"
     }
   },
   "errorBoundary": {

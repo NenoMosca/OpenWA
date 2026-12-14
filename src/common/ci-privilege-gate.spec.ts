@@ -2891,6 +2891,7 @@ describe('every workflow holds the token at contents: read for the jobs that nam
     'java-sdk-release.yml',
     'js-sdk-release.yml',
     'php-sdk-release.yml',
+    'personal-windows-package.yml',
     'python-sdk-release.yml',
     'release.yml',
     'sdk-ci.yml',

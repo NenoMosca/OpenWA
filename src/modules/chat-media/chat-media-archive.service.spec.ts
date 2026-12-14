@@ -31,8 +31,16 @@ describe('ChatMediaArchiveService', () => {
   let storageService: StorageService;
 
   /** Build a service whose archive flag / caps / TTL are set per-test. */
+  const fakeArchiveConsent = {
+    isAuthorized: async () => true,
+    withActiveConsent: async (_session: string, _chat: string, action: () => Promise<unknown>) => action(),
+    retentionDays: async () => 30,
+  };
+
   const build = (overrides: Record<string, unknown> = {}): ChatMediaArchiveService =>
-    new ChatMediaArchiveService(repository, storageService, fakeConfigService(overrides));
+    new ChatMediaArchiveService(repository, storageService, fakeConfigService(overrides), {
+      ...fakeArchiveConsent,
+    } as never);
 
   const enabled = (overrides: Record<string, unknown> = {}): ChatMediaArchiveService =>
     build({ 'chatMedia.archiveEnabled': true, ...overrides });
@@ -605,13 +613,13 @@ describe('ChatMediaArchiveService', () => {
         id,
       ]);
 
-    it('keeps everything forever when the TTL is 0', async () => {
+    it('uses the finite consent retention when the global TTL is 0', async () => {
       const row = await saveRow({ mimetype: 'image/png', data: PNG.toString('base64') });
       await enabled().archive(row);
       await backdate(row.id, 3650);
 
-      expect(await enabled({ 'chatMedia.ttlDays': 0 }).purgeExpired(Date.now())).toBe(0);
-      expect((await repository.findOneByOrFail({ id: row.id })).mediaPath).toBeTruthy();
+      expect(await enabled({ 'chatMedia.ttlDays': 0 }).purgeExpired(Date.now())).toBe(1);
+      expect((await repository.findOneByOrFail({ id: row.id })).mediaPath).toBeFalsy();
     });
 
     it('deletes the expired FILE and clears the columns, but keeps the message row', async () => {
@@ -895,6 +903,7 @@ describe('ChatMediaArchiveService', () => {
         localRepo,
         storageService,
         fakeConfigService({ 'chatMedia.archiveEnabled': true, 'chatMedia.ttlDays': 7 }),
+        { ...fakeArchiveConsent } as never,
       );
       try {
         for (let i = 0; i < 3; i++) {
@@ -978,6 +987,7 @@ describe('ChatMediaArchiveService', () => {
         localRepo,
         storageService,
         fakeConfigService({ 'chatMedia.archiveEnabled': true, 'chatMedia.ttlDays': 7 }),
+        { ...fakeArchiveConsent } as never,
       );
       try {
         for (let i = 0; i < 3; i++) {
@@ -1459,10 +1469,12 @@ describe('ChatMediaArchiveService', () => {
         mockRepo as never,
         mockStorage as never,
         fakeConfigService({ 'chatMedia.archiveEnabled': true, 'chatMedia.inlineMode': 'archive' }),
+        { ...fakeArchiveConsent } as never,
       );
       const pgKey = await pgSvc.archive({
         id: 'pg-row-1',
         sessionId: 'sess-pg',
+        chatId: '62800000000@c.us',
         mediaPath: undefined,
         metadata: { media: { mimetype: 'image/png', data: base64 }, caption: 'note' },
       });
@@ -1477,6 +1489,7 @@ describe('ChatMediaArchiveService', () => {
       const badGetKey = await pgSvc.archive({
         id: 'pg-row-1',
         sessionId: 'sess-pg',
+        chatId: '62800000000@c.us',
         mediaPath: undefined,
         metadata: { media: { mimetype: 'image/png', data: base64 } },
       });

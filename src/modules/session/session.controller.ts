@@ -12,10 +12,12 @@ import {
   HttpStatus,
   BadRequestException,
   ForbiddenException,
+  InternalServerErrorException,
+  Optional,
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
 import { SessionService } from './session.service';
 import { MAX_SESSION_ID_LENGTH, SessionIdPipe } from './session-id.pipe';
 import { MAX_SESSION_CONFIG_BYTES } from './dto/recognised-session-config.validator';
@@ -68,6 +70,8 @@ import {
   SESSION_NOT_STARTED_400,
 } from '../../common/openapi/engine-status-responses';
 import { getRequestActor } from '../../common/services/request-context';
+import { ChatArchiveService } from '../chat-media/chat-archive.service';
+import { RevokeChatArchiveConsentDto, SetChatArchiveConsentDto } from '../chat-media/dto/chat-archive-consent.dto';
 
 /** The 400 the `:sessionId` pipe answers, as the routes that list it word it. */
 const SESSION_ID_400 = `The session id has characters other than letters, digits and hyphens, or is longer than ${MAX_SESSION_ID_LENGTH} characters`;
@@ -82,6 +86,7 @@ export class SessionController {
     private readonly sessionService: SessionService,
     private readonly auditService: AuditService,
     private readonly chatScope: ChatScopeService,
+    @Optional() private readonly chatArchive?: ChatArchiveService,
   ) {}
 
   private transformSession(session: Session, now?: Date): SessionResponseDto {
@@ -715,6 +720,59 @@ export class SessionController {
     const skip = offset ? parseInt(offset, 10) : undefined;
     const visible = await this.chatScope.filter(apiKey, await this.sessionService.listChats(id, skip), chat => chat.id);
     return paginate(visible, limit ? parseInt(limit, 10) : undefined, skip);
+  }
+
+  @ChatScoped('fenced')
+  @Capability(ApiKeyCapability.MESSAGES_READ)
+  @Get(':sessionId/chats/archive-consent')
+  @RequireRole(ApiKeyRole.VIEWER)
+  @ApiOperation({ summary: 'Get participant consent for the exact chat archive scope' })
+  @ApiParam({ name: 'sessionId', description: 'Session ID' })
+  @ApiQuery({ name: 'chatId', required: true, description: 'Exact WhatsApp chat ID; wildcard values are rejected.' })
+  @ApiResponse({ status: 200, description: 'Consent record for the exact session/chat pair, or null when absent.' })
+  async getChatArchiveConsent(
+    @Param('sessionId', SessionIdPipe) id: string,
+    @Query('chatId') chatId: string,
+    @CurrentApiKey() apiKey?: ApiKey,
+  ): Promise<unknown> {
+    this.chatScope.requireChat(apiKey, chatId);
+    return this.chatArchive?.getConsent(id, chatId) ?? null;
+  }
+
+  @ChatScoped('fenced')
+  @Capability(ApiKeyCapability.CHATS_MANAGE)
+  @Put(':sessionId/chats/archive-consent')
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @ApiOperation({ summary: 'Record explicit participant approvals for one exact chat' })
+  @ApiParam({ name: 'sessionId', description: 'Session ID' })
+  @ApiBody({ type: SetChatArchiveConsentDto })
+  @ApiResponse({ status: 200, description: 'All listed participant approvals were stored for this exact chat.' })
+  @ApiResponse({ status: 400, description: 'Duplicate, wildcard or invalid participant approvals.' })
+  async setChatArchiveConsent(
+    @Param('sessionId', SessionIdPipe) id: string,
+    @Body() dto: SetChatArchiveConsentDto,
+    @CurrentApiKey() apiKey?: ApiKey,
+  ): Promise<unknown> {
+    if (!this.chatArchive) throw new InternalServerErrorException('Chat archive consent service is unavailable.');
+    return this.chatArchive.setConsent(id, dto, apiKey);
+  }
+
+  @ChatScoped('fenced')
+  @Capability(ApiKeyCapability.CHATS_MANAGE)
+  @Delete(':sessionId/chats/archive-consent')
+  @RequireRole(ApiKeyRole.OPERATOR)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Revoke and erase the exact chat archive authorization' })
+  @ApiParam({ name: 'sessionId', description: 'Session ID' })
+  @ApiBody({ type: RevokeChatArchiveConsentDto })
+  @ApiResponse({ status: 200, description: 'Consent was revoked and all archived snapshots for the chat were deleted.' })
+  async revokeChatArchiveConsent(
+    @Param('sessionId', SessionIdPipe) id: string,
+    @Body() dto: RevokeChatArchiveConsentDto,
+  ): Promise<{ success: true }> {
+    if (!this.chatArchive) throw new InternalServerErrorException('Chat archive consent service is unavailable.');
+    await this.chatArchive.revokeConsent(id, dto.chatId);
+    return { success: true };
   }
 
   @ChatScoped('fenced')

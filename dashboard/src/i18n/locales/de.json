@@ -381,6 +381,24 @@
       "noDateHits": "Keine geladenen Nachrichten an diesem Tag",
       "notLoaded": "Älter als die in diesem Chat geladenen Nachrichten. Im Chat nach oben scrollen, um ältere Nachrichten zu laden.",
       "open": "Im Chat suchen"
+    },
+    "archiveConsent": {
+      "active": "Autorisierte Archivierung aktiv",
+      "manage": "Archivfreigabe",
+      "title": "Autorisierte Chatarchivierung",
+      "description": "Diese Freigabe gilt nur für diesen Chat: {{chatId}}.",
+      "instructions": "Erfasse die ausdrückliche Zustimmung aller Teilnehmenden. Gib pro Zeile die genaue Teilnehmer-ID, den Zeitpunkt im ISO-8601-Format und eine kurze Beschreibung des Nachweises ein. Füge keine Nachrichteninhalte ein. Die gewählte Aufbewahrungsdauer steht unten; beim Widerruf wird das Archiv gelöscht. Dieser Eintrag ist eine Erklärung der Bedienperson; OpenWA überprüft weder die Identität der zustimmenden Personen noch automatisch die aktuelle Teilnehmerliste. Prüfe, ob alle aktuellen Teilnehmenden zugestimmt haben.",
+      "participants": "Zustimmungen der Teilnehmenden",
+      "format": "Teilnehmer-JID | ISO-Zeitstempel | Nachweisbeschreibung",
+      "save": "Zustimmung speichern",
+      "revoke": "Widerrufen und Archiv löschen",
+      "retention": "Der Textverlauf bleibt {{days}} Tage gespeichert.",
+      "history": "Freigegebener Verlauf ({{count}})",
+      "deletedVersion": "Vor dem Löschen gespeicherter Text",
+      "editedVersion": "Vorherige Version {{version}}",
+      "downloadMedia": "Freigegebene Medien herunterladen",
+      "retentionDays": "Aufbewahrungsdauer (Tage)",
+      "retentionRange": "Gib eine ganze Zahl zwischen 1 und 365 Tagen ein."
     }
   },
   "errorBoundary": {

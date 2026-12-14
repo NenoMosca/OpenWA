@@ -1,44 +1,54 @@
-# OpenWA Personal — relatório de segurança em andamento
+# OpenWA Personal — controles e riscos de segurança
 
 ## Escopo
 
-Este registro cobre o código de empacotamento Windows e a preservação da postura de segurança da base OpenWA 0.37.0 durante a preparação do produto. Ele não é uma certificação nem uma homologação de instalação.
+Registro de controles verificados por leitura de código e testes direcionados durante a Missão Final. Não é certificação, parecer jurídico nem homologação do instalador Windows.
 
-## Controles verificados no código
+## Controles de serviço e pacote Windows
 
-- O padrão da API continua exigindo a chave de acesso. O pacote Windows define `BIND_HOST=127.0.0.1` e a sonda do workflow verifica a interface de loopback.
-- O serviço usa `NT AUTHORITY\\LocalService`; ACLs restringem a pasta de estado ao serviço, SYSTEM, administradores e à conta que instalou.
-- A recuperação por pipe de controle usa identificador e segredo aleatórios por processo e comparação de segredo em tempo constante. O pipe só é habilitado quando a variável de controle está definida.
-- O instalador verifica SHA-256 do arquivo oficial de Node.js antes de incluí-lo. A compilação usa versões fixadas de ações e dependências do lockfile.
-- Backup Windows em desenvolvimento usa AES-GCM por blocos, PBKDF2-SHA-256 (600.000 iterações), salt e prefixo de nonce aleatórios; rejeita senha errada, truncamento, caminhos de ZIP fora da raiz, links simbólicos, entradas duplicadas e expansão acima do limite configurado.
-- A restauração prepara os arquivos em pasta temporária, mantém a pasta anterior para rollback e valida a saúde do serviço antes de descartar os dados antigos.
-- Mensagens revogadas continuam sendo limpas pela semântica original da aplicação em chats sem uma futura autorização específica. Não habilitar retenção de mensagens de terceiros como opção geral.
-- Mídia de visualização única não é objeto deste backup de mensagens arquivadas; o novo recurso de consentimento por participante ainda não foi implementado.
+- API mantém a autenticação por chave; o pacote Windows define `BIND_HOST=127.0.0.1` e o workflow verifica bind local.
+- Serviço usa `NT AUTHORITY\\LocalService`; ACLs restringem a pasta de estado ao serviço, SYSTEM, administradores e conta que instalou.
+- Canal de encerramento por pipe usa identificador e segredo aleatórios por processo e comparação de segredo em tempo constante, habilitado somente quando a variável própria está definida.
+- Script de instalação verifica SHA-256 do Node.js oficial. Workflow usa ações fixadas e instala dependências via `npm ci` pelos lockfiles existentes.
+- Backup Windows em desenvolvimento usa AES-GCM por blocos, PBKDF2-SHA-256 com 600.000 iterações, salt e prefixo nonce aleatórios. Os testes sintéticos exercitam senha incorreta, truncamento e entradas ZIP maliciosas.
+- Restauração prepara os arquivos temporários, preserva a pasta anterior para rollback e confere saúde do serviço antes de descartar dados antigos.
+- O commit `5d97839e6` reduz o nível de compressão Inno Setup para `lzma2/ultra`; não remove validações de hash ou assinatura do pacote de dependências.
 
-## Limitações e riscos abertos
+## Arquivo de mensagens e mídia autorizados
 
-- O instalador ainda não passou por todas as etapas do runner Windows. Até a instalação, smoke tests e desinstalação concluírem com sucesso, o executável não pode ser tratado como validado.
-- O artefato é não assinado. A instalação pode mostrar o aviso SmartScreen; não há assinatura de código nesta entrega.
-- A tela de backup usa uma senha criada pelo usuário. Esquecê-la torna o arquivo irrecuperável. O ZIP de trabalho existe temporariamente em disco local enquanto o backup/restauração é processado; o código remove esse arquivo ao terminar normalmente, mas uma queda abrupta pode deixar o temporário.
-- A interação visual da bandeja e das caixas de senha ainda requer uma sessão Windows interativa; o workflow verifica compilação e fluxo de dados sintéticos.
-- A chave inicial de API está protegida pelas ACLs locais, mas a interface da bandeja pode copiá-la explicitamente para a área de transferência.
-- As rotinas existentes de arquivo de mídia são controladas por configuração global e não provam consentimento de cada participante. A camada de autorização por sessão/conversa, revogação e expurgo correspondente continua pendente.
-- A tradução integral do Swagger e a revisão da API para erros não exporem dados sensíveis também permanecem pendentes.
-- Nenhuma sessão real do WhatsApp foi conectada; a compatibilidade do ciclo de QR, persistência com os dois engines e isolamento ao nível de conta ainda precisa de homologação consentida fora do teste sintético.
+- A autorização é escopada a uma sessão e um chat exatos; curingas e participantes duplicados são rejeitados.
+- O operador fornece JIDs, timestamps, texto de evidência e período finito de retenção (1–365 dias). A aplicação não verifica identidade de participantes e não compara roster; esta entrada é uma atestação do operador.
+- Sem registro ativo, tombstones continuam removendo conteúdo como antes. Sob autorização ativa, snapshots precedem a limpeza do texto original e edições guardam somente o texto anterior que mudou.
+- A autorização revogada impede leituras e o serviço apaga snapshots e mídia sob sua posse. Retenção exata é respeitada e uma política global positiva pode encurtá-la. Não arquiva conteúdo de view-once como função especial.
+- O histórico do dashboard usa a API autenticada e não recebe caminhos internos de armazenamento.
 
-## Auditoria das dependências de produção
+Este mecanismo não constitui prova criptográfica, verificação independente ou confirmação do consentimento atual por todos os participantes. Avaliar requisitos legais e procedimento operacional antes de habilitar para chats reais.
 
-Executado em 2026-12-14, sem atualizar manifests ou lockfiles:
+## Tradução do contrato
 
-| Comando | Resultado |
-|---|---|
-| `npm audit --omit=dev` na raiz | 15 vulnerabilidades moderadas; 0 baixas, altas ou críticas. O audit não indicou correção automática disponível (`fixAvailable: false`). |
-| `npm audit --omit=dev` em `dashboard/` | 0 vulnerabilidades reportadas. |
+Swagger oferece URL pt-BR e inglesa. A estrutura OpenAPI, caminhos, IDs, schemas e enumerações preservam o contrato. A versão pt-BR traduz categorias, vários resumos e os campos de autorização; ainda existem textos gerais, parâmetros, respostas e exemplos em inglês. Não afirmar que a especificação está totalmente traduzida.
 
-As dependências diretas da raiz envolvidas nas cadeias reportadas são `@modelcontextprotocol/sdk`, `@whiskeysockets/baileys`, `dockerode` e `whatsapp-web.js`. As cadeias passam por vulnerabilidades reportadas em Hono/`@hono/node-server`, `protobufjs`/`protococktail`, `glob`, `minimatch`, `archiver` e utilitários de ZIP. O audit classifica os achados como moderados. Entre os avisos publicados estão [GHSA-4m76-xfj5-7975](https://github.com/advisories/GHSA-4m76-xfj5-7975) (Hono mount bypass), [GHSA-vr58-973w-rrxh](https://github.com/advisories/GHSA-vr58-973w-rrxh) e [GHSA-85hq-9rm8-3w8q](https://github.com/advisories/GHSA-85hq-9rm8-3w8q) (protobufjs), [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) (glob) e [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) (minimatch). A transitividade real e a aplicabilidade dependem do caminho de execução; isso exige triagem antes de atualizar dependências fixas ou declarar risco explorável.
+## Achados de dependências
 
-Nenhuma dependência foi alterada para mascarar o resultado. Atualizações compatíveis e patches upstream permanecem necessários antes de chamar o pacote de pronto para distribuição.
+Auditoria executada em 2026-12-14 sem alterar manifests ou lockfiles:
 
-## Evidência de validação
+| Comando                                | Resultado registrado                                                                                                  |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `npm audit --omit=dev` na raiz         | 15 vulnerabilidades moderadas; 0 baixas, altas ou críticas; sem correção automática indicada (`fixAvailable: false`). |
+| `npm audit --omit=dev` em `dashboard/` | Nenhuma vulnerabilidade reportada.                                                                                    |
 
-Consultar o workflow `.github/workflows/personal-windows-package.yml` na branch `task/mission-02-2` e os resultados reais registrados em `STATUS_MISSAO_FINAL.md`. Este documento deve ser atualizado com o SHA-256 do instalador somente quando o workflow produzir e validar o artefato.
+Cadeias transitivas reportadas na raiz incluem caminhos via `@modelcontextprotocol/sdk`, `@whiskeysockets/baileys`, `dockerode` e `whatsapp-web.js`, com avisos relativos a Hono/`@hono/node-server`, protobufjs/`protococktail`, glob, minimatch, archiver e utilitários ZIP. O grafo e a aplicabilidade precisam de triagem antes de concluir exposição. Exemplos de avisos registrados anteriormente: GHSA-4m76-xfj5-7975, GHSA-vr58-973w-rrxh, GHSA-85hq-9rm8-3w8q, GHSA-3g3m-2fjr-6pw4 e GHSA-g3hv-75wg-m249. Não foram atualizados pacotes para mascarar resultados.
+
+## Limitações operacionais
+
+- Run Windows atual deve terminar para fornecer evidência final de instalação, ACL, tray, serviço, smoke API/dashboard/Swagger, upgrade e uninstall. Não cancelá-lo.
+- O instalador não é assinado; o usuário pode ver alerta SmartScreen.
+- ZIP temporário do backup existe em disco durante a operação e uma queda abrupta pode deixá-lo. A senha é definida pelo operador e não pode ser recuperada se perdida.
+- Interação visual da bandeja e caixas de senha necessita sessão Windows interativa; os testes de dados usam fixtures sintéticas.
+- Os testes focados ChatThread passaram depois de manter o painel de autorização fora do contêiner rolável da conversa.
+- FFmpeg e redirect DNS/SSRF estão classificados em `RELATORIO_MISSAO02_3.md`. O guard continua fail-closed; não aumentar timeout nem desativar controle para mascarar o caso.
+- Nenhuma sessão real do WhatsApp foi conectada. Ciclo QR, pareamento e dados reais de múltiplos engines não foram homologados nesta continuação.
+
+## Evidência
+
+Resultados direcionados e os limites de cada teste estão em `RELATORIO_FINAL_MISSAO.md` e `STATUS_MISSAO_FINAL.md`. Calcular e registrar SHA-256 do instalador somente quando a execução Windows concluir e produzir artefato testado.

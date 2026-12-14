@@ -1439,6 +1439,7 @@ Get persisted message history for a session from the local DB (paginated, filter
 | offset      | integer | No       | 0         | Clamped to `>=0` and capped at `9007199254740991`, which returns an empty page; a non-finite value falls back to 0.                                                                                                                     |
 | after       | string  | No       | —         | Keyset cursor: the `id` of the last message of the previous page. Anchors the window to a row rather than a count, so a message arriving mid-walk cannot shift it. Takes precedence over `offset`. Unknown in this session gives `400`. |
 | inlineMedia | boolean | No       | true      | Set `false` (or `0`) to omit every inline media payload, leaving each row's `{ omitted, sizeBytes }` marker and the media endpoint. The budget below is per response, so a paged walk pulls it afresh on every page.                    |
+| includeAuthorizedHistory | boolean | No | false | Set `true` to attach unexpired edit/deletion snapshots for this exact chat while participant consent is active. Storage paths and media bytes are never included. |
 | messageId   | string  | No       | (none)    | Exact WhatsApp message reference within the session and optional chat filter.                                                                                                                                                           |
 | since       | number  | No       | (none)    | Inclusive lower message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
 | until       | number  | No       | (none)    | Exclusive upper message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
@@ -1499,6 +1500,29 @@ For messages whose edits the gateway observes, `metadata.edited` is `true`. An e
 
 A blank `after` is treated as absent, the way a blank `limit` or `offset` already is, so a client
 templating a cursor it has not got yet keeps the unfiltered first page rather than a `400`.
+
+#### Authorized edit and deletion history
+
+The archive is disabled unless an operator records participant approvals for one exact session and chat. It stores previous message text separately from the ordinary message row; the normal revoke tombstone and content scrubbing remain in effect. When `includeAuthorizedHistory=true` is supplied on `GET /api/sessions/:sessionId/messages`, each matching message may include an ordered `authorizedHistory` list. The list exposes the saved text and a `mediaAvailable` boolean only; it never includes storage keys or media bytes. Archived media is downloaded through the message media route below while the exact chat consent remains active and the snapshot has not expired.
+
+The dashboard stores an operator attestation: OpenWA does not verify the identity of each consenting participant or automatically compare the recorded list with the current WhatsApp roster. The operator must verify that every current participant approved the archive. This feature does not capture view-once media, media bytes that were not stored by the normal media path, or messages from before it was enabled.
+
+**GET /api/sessions/:sessionId/chats/archive-consent?chatId=...** returns the consent for that exact session/chat pair, or `null`. It requires `messages:read`; chat-restricted keys must be authorized for the named chat.
+
+**PUT /api/sessions/:sessionId/chats/archive-consent** records approvals for an exact chat. It requires operator role and `chats:manage` capability. `participants` is a list of at least two unique JIDs, each with an ISO 8601 `consentedAt` time and short `evidence` description; wildcards are rejected. `retentionDays` is optional and defaults to 30, bounded from 1 to 365 days. Example:
+
+```json
+{
+  "chatId": "15550001111@c.us",
+  "participants": [
+    { "participantId": "15550001111@c.us", "consentedAt": "2026-12-01T12:00:00Z", "evidence": "signed consent record held locally" },
+    { "participantId": "15550002222@c.us", "consentedAt": "2026-12-01T12:05:00Z", "evidence": "signed consent record held locally" }
+  ],
+  "retentionDays": 30
+}
+```
+
+**DELETE /api/sessions/:sessionId/chats/archive-consent** takes `{ "chatId": "..." }`, requires operator role and `chats:manage`, revokes that exact authorization, deletes its text snapshots and attempts to delete their archived media. If a file store is temporarily unavailable, the private media route still denies access and cleanup retries through retention/orphan maintenance.
 
 #### GET /api/sessions/:sessionId/messages/:chatId/history
 
@@ -1745,9 +1769,10 @@ archive. On whatsapp-web.js the own-send echo downloads the media of every messa
 sends, a URL-based one included, and when the echo row is written first its bytes are kept, so the
 route can answer `200` or `404` for the same kind of send.
 
-The inline fallback also keeps an inbound message's media downloadable after
+The inline fallback also keeps an inbound message's media downloadable after the global
 `CHAT_MEDIA_ARCHIVE_TTL_DAYS` retention purges the archived file, since retention leaves the inline
-copy in place.
+copy in place. Authorized snapshots may keep an already archived media object for the same finite
+consent window; revoking consent removes its reference and attempts immediate deletion.
 
 **Archive-only storage (`MESSAGE_INLINE_MEDIA=archive`).** By default an archived file is a second
 copy: the row keeps its inline base64 too. Setting `MESSAGE_INLINE_MEDIA=archive` (it needs
@@ -1760,7 +1785,8 @@ What it does not cover: media over `CHAT_MEDIA_ARCHIVE_MAX_BYTES` is
 not archived and stays inline; a row without a WhatsApp message ID keeps its inline bytes;
 outbound media is archived (and replaced) only with
 `CHAT_MEDIA_ARCHIVE_OUTBOUND=true`; rows stored before the switch keep their inline copy. Two
-consequences to weigh before enabling it: with a non-zero `CHAT_MEDIA_ARCHIVE_TTL_DAYS`, retention
+consequences to weigh before enabling it: after the exact-chat consent expires (or the shorter non-zero
+`CHAT_MEDIA_ARCHIVE_TTL_DAYS`), retention
 now removes the only copy, after which this route answers `404` and the row no longer carries
 `archived: true` (rows purged by an earlier release keep the marker with `mediaPath` null); and a database export no longer
 carries those bytes, so back up the media store alongside the database. Webhook payloads carry the

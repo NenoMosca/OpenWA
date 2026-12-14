@@ -386,6 +386,24 @@
       "noDateHits": "No hay mensajes cargados ese día",
       "notLoaded": "Es anterior a los mensajes cargados en este chat. Desplázate hacia arriba en el chat para cargar mensajes anteriores.",
       "open": "Buscar en el chat"
+    },
+    "archiveConsent": {
+      "active": "Archivo autorizado activo",
+      "manage": "Consentimiento de archivo",
+      "title": "Archivo autorizado del chat",
+      "description": "Esta autorización se aplica solo a este chat exacto: {{chatId}}.",
+      "instructions": "Registra el consentimiento explícito de cada participante. En cada línea indica el identificador exacto, la fecha y hora ISO 8601 y una descripción breve de la evidencia. No incluyas contenido de mensajes. El plazo de conservación seleccionado aparece abajo; revocar el consentimiento elimina el archivo. Este registro es una declaración del operador; OpenWA no verifica la identidad de quienes dieron su consentimiento ni comprueba automáticamente la lista actual de participantes. Confirma que todos los participantes actuales autorizaron el archivo.",
+      "participants": "Consentimientos de participantes",
+      "format": "JID del participante | fecha ISO | descripción de evidencia",
+      "save": "Guardar consentimiento",
+      "revoke": "Revocar y borrar archivo",
+      "retention": "El historial de texto se conserva {{days}} días.",
+      "history": "Historial autorizado ({{count}})",
+      "deletedVersion": "Texto guardado antes de eliminar",
+      "editedVersion": "Versión anterior {{version}}",
+      "downloadMedia": "Descargar medios autorizados",
+      "retentionDays": "Periodo de retención (días)",
+      "retentionRange": "Introduce un número entero entre 1 y 365 días."
     }
   },
   "errorBoundary": {

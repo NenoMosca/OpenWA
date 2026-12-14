@@ -27,7 +27,6 @@ on:
 
 permissions:
   contents: read
-  actions: write
 
 jobs:
   windows-package:
@@ -101,7 +100,11 @@ jobs:
             if ($swagger.StatusCode -ne 200) { throw 'The packaged Swagger UI smoke test failed.' }
             $swaggerContract = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/docs-json' -TimeoutSec 10
             if ($swaggerContract.StatusCode -ne 200) { throw 'The packaged OpenAPI document smoke test failed.' }
-            Write-Host 'API, dashboard and Swagger responded over loopback. No WhatsApp account was connected.'
+            $swaggerEnglish = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/docs/en' -TimeoutSec 10
+            if ($swaggerEnglish.StatusCode -ne 200) { throw 'The English Swagger UI smoke test failed.' }
+            $swaggerEnglishContract = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/docs/en-json' -TimeoutSec 10
+            if ($swaggerEnglishContract.StatusCode -ne 200) { throw 'The English OpenAPI document smoke test failed.' }
+            Write-Host 'API, dashboard, Portuguese and English Swagger responded over loopback. No WhatsApp account was connected.'
           } finally {
             $null = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/health/live' -TimeoutSec 5 -ErrorAction SilentlyContinue
           }

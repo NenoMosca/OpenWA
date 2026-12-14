@@ -117,6 +117,14 @@ export class MessageListItemDto {
 
   @ApiProperty({ type: String, format: 'date-time', example: '2026-08-13T09:00:00Z' })
   createdAt!: Date;
+
+  @ApiPropertyOptional({
+    description:
+      'Previous text versions or the deleted text, present only when requested and the exact chat has active participant consent. A boolean indicates when media is available from the authorized archive; storage paths and bytes are never included.',
+    type: 'array',
+    items: { type: 'object', additionalProperties: true },
+  })
+  authorizedHistory?: Array<Record<string, unknown>>;
 }
 
 export class MessageListResponseDto {

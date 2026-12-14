@@ -381,6 +381,24 @@
       "noDateHits": "当天没有已加载的消息",
       "notLoaded": "早于此聊天中已加载的消息。在聊天中向上滚动可加载更早的消息。",
       "open": "在聊天中搜索"
+    },
+    "archiveConsent": {
+      "active": "已启用授权归档",
+      "manage": "归档授权",
+      "title": "对话授权归档",
+      "description": "此授权仅适用于此会话：{{chatId}}。",
+      "instructions": "请记录每位参与者的明确同意。每行填写准确的参与者 ID、ISO 8601 同意时间以及简短的证据说明。请勿填写消息内容。所选保留期限显示在下方；撤销同意会删除归档。 此记录是操作员的声明；OpenWA 不会验证同意者的身份，也不会自动核对当前参与者名单。请确认所有当前参与者都已授权归档。",
+      "participants": "参与者同意记录",
+      "format": "参与者 JID | ISO 时间 | 证据说明",
+      "save": "保存授权",
+      "revoke": "撤销并删除归档",
+      "retention": "文本历史保留 {{days}} 天。",
+      "history": "已授权历史（{{count}}）",
+      "deletedVersion": "删除前保存的文本",
+      "editedVersion": "先前版本 {{version}}",
+      "downloadMedia": "下载已授权媒体",
+      "retentionDays": "保留期限（天）",
+      "retentionRange": "请输入 1 至 365 天的整数。"
     }
   },
   "errorBoundary": {

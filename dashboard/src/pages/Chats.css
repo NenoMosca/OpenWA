@@ -396,7 +396,7 @@
   display: flex;
   flex-direction: column;
   background: var(--chat-panel);
-  border: 1px solid var(--chat-divider);
+  border: 1px solid var(--control-border);
   border-radius: 14px;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
@@ -640,7 +640,7 @@
   padding-block: 0.375rem;
   padding-inline: 0.875rem;
   background: var(--chat-pill);
-  border: 1px solid var(--chat-divider);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   font-size: 0.875rem;
   font-weight: 500;
@@ -1953,6 +1953,126 @@
   /* The failure indicator's text is set against the width of the thread (the container query below), not the
      viewport: beside the list at an 890px viewport its client width is narrower than a phone's. */
   container-type: inline-size;
+}
+
+.chats-page .chat-archive-consent {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  align-self: stretch;
+  max-width: 52rem;
+  width: fit-content;
+  margin: 0 auto 0.5rem;
+  color: var(--chat-bubble-text);
+}
+
+.chats-page .chat-archive-consent-toggle,
+.chats-page .chat-archive-consent-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--chat-divider);
+  border-radius: 999px;
+  padding: 0.35rem 0.65rem;
+  color: var(--chat-bubble-text);
+  background: var(--chat-bubble-in);
+  cursor: pointer;
+}
+
+.chats-page .chat-archive-consent-panel {
+  display: grid;
+  gap: 0.45rem;
+  width: min(34rem, calc(100vw - 3rem));
+  margin-top: 0.35rem;
+  padding: 0.75rem;
+  border: 1px solid var(--chat-divider);
+  border-radius: 0.75rem;
+  background: var(--chat-bubble-in);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+}
+
+.chats-page .chat-archive-consent-panel p,
+.chats-page .chat-archive-consent-panel small {
+  margin: 0;
+  color: var(--chat-meta);
+  font-size: 0.8rem;
+}
+
+.chats-page .chat-archive-consent-panel textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--control-border);
+  border-radius: 0.45rem;
+  padding: 0.5rem;
+  color: var(--chat-bubble-text);
+  background: var(--chat-panel-header);
+  font:
+    0.8rem/1.4 ui-monospace,
+    monospace;
+}
+
+.chats-page .chat-archive-consent-panel input[type='number'] {
+  width: 7rem;
+  border: 1px solid var(--control-border);
+  border-radius: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  color: var(--chat-bubble-text);
+  background: var(--chat-panel-header);
+}
+
+.chats-page .chat-archive-consent-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chats-page .chat-archive-consent-actions button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.chats-page .chat-archive-consent-error {
+  color: var(--status-error, #b42318) !important;
+}
+
+.chats-page .message-authorized-history {
+  display: block;
+  clear: both;
+  margin-block: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  border-inline-start: 2px solid var(--chat-icon);
+  border-radius: 0.25rem;
+  background: var(--chat-hover);
+  font-size: 0.8rem;
+}
+
+.chats-page .message-authorized-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.chats-page .message-authorized-history ol {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1rem;
+}
+
+.chats-page .message-authorized-history li time {
+  display: block;
+  color: var(--chat-meta);
+  font-size: 0.7rem;
+}
+
+.chats-page .message-authorized-history-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-block: 0.25rem;
+  margin-inline: 0 0.4rem;
+  border: 0;
+  color: var(--chat-link, #1769aa);
+  background: transparent;
+  cursor: pointer;
 }
 
 /* Floating scroll-to-bottom button. It is the last child of the scroller and sticky, not absolute: an
