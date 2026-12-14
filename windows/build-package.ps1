@@ -11,6 +11,13 @@ Remove-Item $output -Recurse -Force -ErrorAction SilentlyContinue
 New-Item $runtime -ItemType Directory -Force | Out-Null
 New-Item $browserOut -ItemType Directory -Force | Out-Null
 
+function Copy-PayloadDirectory([string]$Source, [string]$Destination) {
+  New-Item -Path $Destination -ItemType Directory -Force | Out-Null
+  & robocopy.exe $Source $Destination /E /COPY:DAT /DCOPY:DAT /R:2 /W:1 /MT:16 /XJ /NFL /NDL /NJH /NJS /NP | Out-Null
+  $copyExitCode = $LASTEXITCODE
+  if ($copyExitCode -ge 8) { throw "Payload copy failed with robocopy exit code $copyExitCode ($Source)." }
+}
+
 $nodeVersion = 'v24.22.0'
 $nodeArchiveName = "node-$nodeVersion-win-x64.zip"
 $nodeBase = "https://nodejs.org/dist/$nodeVersion"
@@ -31,10 +38,9 @@ if (-not $chrome) { throw "Puppeteer did not install its Windows Chrome browser 
 Copy-Item (Join-Path $chrome.Directory.FullName '*') $browserOut -Recurse -Force
 
 if (-not (Test-Path (Join-Path $repo 'dist/main.js'))) { throw 'Build dist/main.js before packaging.' }
-Copy-Item (Join-Path $repo 'dist') $payload -Recurse -Force
-Copy-Item (Join-Path $repo 'node_modules') $payload -Recurse -Force
-New-Item (Join-Path $payload 'dashboard') -ItemType Directory -Force | Out-Null
-Copy-Item (Join-Path $repo 'dashboard/dist') (Join-Path $payload 'dashboard/dist') -Recurse -Force
+Copy-PayloadDirectory (Join-Path $repo 'dist') (Join-Path $payload 'dist')
+Copy-PayloadDirectory (Join-Path $repo 'node_modules') (Join-Path $payload 'node_modules')
+Copy-PayloadDirectory (Join-Path $repo 'dashboard/dist') (Join-Path $payload 'dashboard/dist')
 Copy-Item (Join-Path $repo 'package.json') $payload
 Copy-Item (Join-Path $repo 'LICENSE') $payload
 Copy-Item (Join-Path $repo 'README.md') $payload

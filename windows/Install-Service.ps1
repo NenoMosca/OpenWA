@@ -24,10 +24,18 @@ if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
   Start-Sleep -Seconds 2
 }
 
-$createOutput = & sc.exe create $serviceName 'binPath=' $binaryPath 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' 'OpenWA Personal' 2>&1
-$createExitCode = $LASTEXITCODE
+$scPath = Join-Path $env:SystemRoot 'System32/sc.exe'
+$createStdout = Join-Path $env:TEMP 'openwa-sc-create.stdout.log'
+$createStderr = Join-Path $env:TEMP 'openwa-sc-create.stderr.log'
+$createArguments = 'create {0} binPath= {1} start= auto obj= "NT AUTHORITY\LocalService" DisplayName= "OpenWA Personal"' -f $serviceName, $binaryPath
+$createProcess = Start-Process -FilePath $scPath -ArgumentList $createArguments -Wait -PassThru -NoNewWindow `
+  -RedirectStandardOutput $createStdout -RedirectStandardError $createStderr
+$createExitCode = $createProcess.ExitCode
 if ($createExitCode -ne 0) {
-  $details = ($createOutput | ForEach-Object { $_.ToString().Trim() }) -join ' '
+  $details = (@($createStdout, $createStderr) |
+    Where-Object { Test-Path $_ } |
+    ForEach-Object { (Get-Content $_ -Raw).Trim() } |
+    Where-Object { $_ }) -join ' '
   throw "Não foi possível criar o serviço OpenWA Personal (sc.exe exit $createExitCode): $details"
 }
 & sc.exe description $serviceName 'Serviço local do OpenWA Personal.' | Out-Null
