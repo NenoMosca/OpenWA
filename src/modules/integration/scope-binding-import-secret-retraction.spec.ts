@@ -9,6 +9,8 @@ import { BaileysStoredMessage } from '../../engine/adapters/baileys-stored-messa
 import { ChatState } from '../../engine/adapters/baileys-chat-state.entity';
 import { LidMapping } from '../../engine/identity/lid-mapping.entity';
 import { MessageBatch } from '../message/entities/message-batch.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { PacingChatSpelling } from '../message/entities/pacing-chat-spelling.entity';
 import { Message } from '../message/entities/message.entity';
 import { Session, SessionStatus } from '../session/entities/session.entity';
@@ -37,6 +39,8 @@ describe('Post-import scope-binding resync retracts secrets of retired or rolled
     Session,
     Webhook,
     Message,
+    ChatArchiveConsent,
+    AuthorizedMessageSnapshot,
     MessageBatch,
     Template,
     BaileysStoredMessage,

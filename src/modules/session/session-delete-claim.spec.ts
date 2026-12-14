@@ -18,6 +18,8 @@ import { SessionLifecycleFences } from './session-lifecycle-fences';
 import { SessionStoppedException } from './session-engine-controls';
 import { Session, SessionStatus } from './entities/session.entity';
 import { Message } from '../message/entities/message.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { BulkMessageService } from '../message/bulk-message.service';
 import { BatchStatus, MessageBatch } from '../message/entities/message-batch.entity';
 import { SendIdempotencyKey } from '../message/entities/send-idempotency-key.entity';
@@ -59,6 +61,8 @@ jest.setTimeout(60_000);
 const entities = [
   Session,
   Message,
+  ChatArchiveConsent,
+  AuthorizedMessageSnapshot,
   MessageBatch,
   SendIdempotencyKey,
   Webhook,
