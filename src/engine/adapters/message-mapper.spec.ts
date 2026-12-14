@@ -108,6 +108,11 @@ describe('buildIncomingMessageBase', () => {
     expect(r.ephemeralDuration).toBeUndefined();
   });
 
+  it('retains a one-time-view marker from whatsapp-web.js for archive exclusion', () => {
+    expect(buildIncomingMessageBase({ ...base, _data: { isViewOnce: true } }).isViewOnce).toBe(true);
+    expect(buildIncomingMessageBase(base).isViewOnce).toBeUndefined();
+  });
+
   it('uses `to` as the chat for an outgoing (fromMe) message, not the account JID in `from`', () => {
     const r = buildIncomingMessageBase({ ...base, fromMe: true, from: 'me@c.us', to: 'peer@c.us' });
     expect(r.chatId).toBe('peer@c.us');

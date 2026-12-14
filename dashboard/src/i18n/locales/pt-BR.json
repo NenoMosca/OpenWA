@@ -15,12 +15,12 @@
     "save": "Salvar",
     "close": "Fechar",
     "search": "Pesquisar",
-    "status": "Status",
+    "status": "Estado",
     "name": "Nome",
     "role": "Função",
     "url": "URL",
     "port": "Porta",
-    "host": "Host",
+    "host": "Servidor",
     "username": "Usuário",
     "password": "Senha",
     "active": "Ativo",
@@ -64,13 +64,13 @@
   "nav": {
     "dashboard": "Painel",
     "sessions": "Sessões",
-    "chats": "Chats",
+    "chats": "Conversas",
     "numberChecker": "Verificador de números",
     "webhooks": "Webhooks",
     "apiKeys": "Chaves API",
     "messageTester": "Testador de mensagens",
     "infrastructure": "Infraestrutura",
-    "plugins": "Plugins",
+    "plugins": "Plug-ins",
     "logs": "Registros",
     "templates": "Modelos"
   },
@@ -87,7 +87,7 @@
       "image": "Imagem"
     },
     "noSessionsTitle": "Nenhuma sessão conectada",
-    "noSessionsDesc": "Conecte primeiro uma sessão do WhatsApp no menu <1>Sessões</1> para usar o chat.",
+    "noSessionsDesc": "Conecte primeiro uma sessão do WhatsApp pelo menu <1>Sessões</1> para usar as conversas.",
     "sessionLabel": "Sessão do WhatsApp",
     "noPhone": "Sem telefone",
     "searchPlaceholder": "Pesquisar chats...",
@@ -158,7 +158,7 @@
       "unknown": "Desconhecido"
     },
     "tab": {
-      "chats": "Chats",
+      "chats": "Conversas",
       "channels": "Canais",
       "status": "Status"
     },
@@ -287,7 +287,7 @@
       "left": "Você saiu de \"{{name}}\"",
       "leaveFailed": "Não foi possível sair do grupo",
       "editTitle": "Editar grupo",
-      "tabInfo": "Info",
+      "tabInfo": "Informações",
       "tabParticipants": "Participantes",
       "managedBy": "Gerenciado via {{session}}",
       "notAdmin": "Sem permissão de admin via {{session}}",
@@ -302,7 +302,7 @@
       "saveFailed": "Não foi possível salvar o grupo",
       "loadFailed": "Não foi possível carregar os dados do grupo",
       "participantCount": "Participantes: {{count}}",
-      "admin": "Admin",
+      "admin": "Administrador",
       "owner": "Criador",
       "makeAdmin": "Tornar admin",
       "removeAdmin": "Remover admin",
@@ -440,7 +440,7 @@
     "columns": {
       "sessionId": "ID da sessão",
       "phone": "Número de telefone",
-      "status": "Status",
+      "status": "Estado",
       "lastActive": "Última atividade",
       "actions": "Ações"
     },
@@ -535,7 +535,7 @@
     "details": {
       "title": "Detalhes da sessão",
       "name": "Nome",
-      "status": "Status",
+      "status": "Estado",
       "sessionId": "ID da sessão",
       "phone": "Número de telefone",
       "phoneNone": "Não conectado",
@@ -700,7 +700,7 @@
     "columns": {
       "events": "Eventos",
       "session": "Sessão",
-      "status": "Status"
+      "status": "Estado"
     },
     "empty": {
       "title": "Nenhum webhook configurado",
@@ -819,7 +819,7 @@
       "name": "Nome",
       "key": "Chave",
       "role": "Função",
-      "status": "Status",
+      "status": "Estado",
       "lastUsed": "Último uso",
       "actions": "Ações",
       "sessions": "Sessões",
@@ -870,8 +870,8 @@
     "restrictions": {
       "capabilities": "{{count}} bloqueadas",
       "none": "Nenhuma",
-      "ips": "IPs: {{count}}",
-      "chats": "Chats: {{count}}",
+      "ips": "IPs permitidos: {{count}}",
+      "chats": "Conversas: {{count}}",
       "expires": "Expira em {{date}}",
       "expired": "Expirou em {{date}}"
     },
@@ -1147,7 +1147,7 @@
     "result": {
       "registered": "Registrado no WhatsApp",
       "notRegistered": "Não registrado",
-      "avatarAlt": "Avatar",
+      "avatarAlt": "Foto de perfil",
       "status": "Status",
       "active": "Conta ativa",
       "none": "Nenhuma conta encontrada",
@@ -1361,7 +1361,7 @@
     "configLoadError": "Não foi possível carregar a configuração salva, então ela não pode ser editada aqui. Atualize para tentar novamente."
   },
   "plugins": {
-    "title": "Plugins",
+    "title": "Plug-ins",
     "subtitle": "Instale, configure e gerencie extensões",
     "refresh": "Atualizar",
     "builtIn": "Integrado",

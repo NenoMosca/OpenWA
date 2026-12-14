@@ -24,9 +24,10 @@ Execute o próximo `OpenWA-Personal-Setup.exe` sobre a instalação existente. A
 
 Ao desinstalar, escolha se deseja preservar ou excluir o banco, credenciais de sessão, mídias e logs. A opção padrão é preservar os dados para permitir reinstalação. Faça uma cópia segura antes de excluir ou substituir arquivos.
 
-## Limitações conhecidas durante a implementação
+## Homologação e limitações
 
-- O workflow Windows precisa compilar e passar os smoke tests de serviço, painel e Swagger antes que o instalador possa ser considerado homologado.
-- A interface automatizada da bandeja compila no runner; a interação visual com caixas de diálogo ainda precisa de uma validação manual em uma sessão Windows interativa.
-- O conteúdo arquivado com consentimento verificável por participante, sua integração cronológica ao chat e a tradução completa do Swagger ainda estão em desenvolvimento. Não habilite retenção de mensagens de terceiros com base apenas nesta camada de instalação.
-- O serviço não configura atualização automática. Baixe uma nova versão aprovada do artefato de Actions e instale sobre a anterior.
+- Não use um artefato até que o run do GitHub Actions correspondente ao SHA final esteja verde e o SHA-256 do instalador corresponda ao manifesto baixado no mesmo run. O workflow cobre a instalação automatizada e os smoke tests listados no relatório consolidado.
+- O runner verifica que o processo da bandeja abre; não verifica visualmente os menus nem opera interativamente as caixas de diálogo de backup/restauração. Faça essa conferência em uma máquina Windows de teste antes de depender da bandeja para recuperação.
+- A tradução integral e as funcionalidades de arquivo autorizado estão implementadas, mas a cobertura automatizada não constitui validação jurídica de consentimento. O campo gravado é uma atestação do operador e não confirma a anuência dos participantes.
+- O serviço não configura atualização automática. Baixe o instalador do Actions correspondente ao commit revisado e instale sobre a versão anterior.
+- O executável não possui assinatura Authenticode. O manifesto SHA-256 confirma a integridade em relação ao artefato do mesmo run, mas não autentica a identidade do publicador; o Windows pode mostrar o aviso de editor desconhecido.

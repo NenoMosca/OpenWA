@@ -1,4 +1,5 @@
 import type { OpenAPIObject, OperationObject, ReferenceObject, ResponseObject, SchemaObject } from '@nestjs/swagger';
+import swaggerPortugueseTranslations from './swagger-translations.pt-BR.json';
 
 const TAGS: Record<string, [string, string]> = {
   sessions: ['Sessões', 'Gerenciamento de sessões do WhatsApp'],
@@ -306,11 +307,6 @@ const DESCRIPTIONS: Record<string, string> = {
 /** Translate public explanatory labels only; OpenAPI identifiers, schemas and values remain byte-for-byte stable. */
 export function localizeSwaggerPortuguese(document: OpenAPIObject): OpenAPIObject {
   const localized = structuredClone(document);
-  localized.info.description =
-    'API de código aberto do OpenWA para integração autogerenciada com o WhatsApp.\n\n' +
-    '**Respostas gerais do gateway.** Antes do roteamento, o middleware pode responder com 415 quando o corpo estiver comprimido, 413 quando o limite de dados em trânsito for excedido ou 503 durante sobrecarga ou encerramento.\n\n' +
-    'Operações autenticadas também podem responder com 429 por limite de requisições e 500 em falhas inesperadas. Os corpos de erro seguem o schema `ErrorResponse`.\n\n' +
-    'Esta documentação traduz títulos, categorias e textos de consentimento. Identificadores de operação, caminhos, parâmetros, schemas, enumerações e códigos HTTP permanecem idênticos ao contrato em inglês.';
   for (const tag of localized.tags ?? []) {
     const translated = TAGS[tag.name];
     if (translated) {
@@ -327,14 +323,12 @@ export function localizeSwaggerPortuguese(document: OpenAPIObject): OpenAPIObjec
       if (operation.tags) operation.tags = operation.tags.map((tag: string) => TAGS[tag]?.[0] ?? tag);
       for (const parameter of operation.parameters ?? []) {
         if ('$ref' in parameter) continue;
-        if (parameter.description && DESCRIPTIONS[parameter.description]) {
-          parameter.description = DESCRIPTIONS[parameter.description];
-        }
+        if (parameter.description) parameter.description = translateDisplayText(parameter.description);
       }
       for (const rawResponse of Object.values(operation.responses ?? {})) {
         const response = rawResponse as ResponseObject | ReferenceObject;
         if ('$ref' in response || !response.description) continue;
-        if (DESCRIPTIONS[response.description]) response.description = DESCRIPTIONS[response.description];
+        response.description = translateDisplayText(response.description);
       }
       void method;
     }
@@ -344,8 +338,26 @@ export function localizeSwaggerPortuguese(document: OpenAPIObject): OpenAPIObjec
     for (const rawProperty of Object.values(schema.properties)) {
       const property = rawProperty as SchemaObject | ReferenceObject;
       if ('$ref' in property || !property.description) continue;
-      if (DESCRIPTIONS[property.description]) property.description = DESCRIPTIONS[property.description];
+      property.description = translateDisplayText(property.description);
     }
   }
+  translateDocumentText(localized);
   return localized;
+}
+
+function translateDisplayText(text: string): string {
+  return DESCRIPTIONS[text] ?? swaggerPortugueseTranslations[text as keyof typeof swaggerPortugueseTranslations] ?? text;
+}
+
+/** Translate only OpenAPI display prose; paths, identifiers, property names and enum values are left intact. */
+function translateDocumentText(value: unknown): void {
+  if (!value || typeof value !== 'object') return;
+  for (const [key, child] of Object.entries(value)) {
+    if ((key === 'title' || key === 'summary' || key === 'description') && typeof child === 'string') {
+      (value as Record<string, unknown>)[key] =
+        key === 'summary' ? OPERATIONS[child] ?? translateDisplayText(child) : translateDisplayText(child);
+    } else {
+      translateDocumentText(child);
+    }
+  }
 }

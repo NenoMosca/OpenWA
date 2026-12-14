@@ -11,6 +11,10 @@ on:
       - 'dashboard/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'openapi.json'
+      - 'sdk/**'
+      - 'docs/personal/**'
+      - 'scripts/**'
       - 'tsconfig*.json'
       - 'nest-cli.json'
   pull_request:
@@ -22,6 +26,10 @@ on:
       - 'dashboard/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'openapi.json'
+      - 'sdk/**'
+      - 'docs/personal/**'
+      - 'scripts/**'
       - 'tsconfig*.json'
       - 'nest-cli.json'
 
@@ -110,8 +118,60 @@ jobs:
           }
           $installDir = Join-Path $env:ProgramFiles 'OpenWA Personal'
           $stateDir = Join-Path $env:ProgramData 'OpenWA Personal'
+          $desktopApp = Join-Path $installDir 'OpenWA.Personal.Desktop.exe'
+          $programGroup = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenWA Personal'
+          $shell = New-Object -ComObject WScript.Shell
+          foreach ($shortcutName in @('OpenWA Personal.lnk', 'Painel OpenWA Personal.lnk', 'Documentação Swagger.lnk')) {
+            $shortcutPath = Join-Path $programGroup $shortcutName
+            if (-not (Test-Path $shortcutPath)) { throw "Start Menu shortcut is missing: $shortcutPath" }
+          }
+          $appShortcut = $shell.CreateShortcut((Join-Path $programGroup 'OpenWA Personal.lnk'))
+          if ($appShortcut.TargetPath -ne $desktopApp) { throw 'The Start Menu application shortcut has an unexpected target.' }
+          $dashboardShortcut = $shell.CreateShortcut((Join-Path $programGroup 'Painel OpenWA Personal.lnk'))
+          if ($dashboardShortcut.TargetPath -ne 'http://127.0.0.1:2785/') { throw 'The dashboard shortcut target is incorrect.' }
+          $swaggerShortcut = $shell.CreateShortcut((Join-Path $programGroup 'Documentação Swagger.lnk'))
+          if ($swaggerShortcut.TargetPath -ne 'http://127.0.0.1:2785/api/docs') { throw 'The Swagger shortcut target is incorrect.' }
+          $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenWA Personal.lnk'
+          if (-not (Test-Path $desktopShortcut)) { throw 'The default desktop shortcut was not created.' }
+          $tray = Start-Process -FilePath $desktopApp -PassThru
+          Start-Sleep -Seconds 5
+          if ($tray.HasExited) { throw 'The tray application exited during startup.' }
+          Stop-Process -Id $tray.Id -Force
+          Write-Host 'Tray process and application, dashboard and Swagger shortcuts passed smoke checks.'
+
+          Stop-Service -Name $serviceName
+          (Get-Service -Name $serviceName).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+          Start-Service -Name $serviceName
+          (Get-Service -Name $serviceName).WaitForStatus('Running', [TimeSpan]::FromSeconds(30))
+          $startedAgain = $false
+          for ($attempt = 0; $attempt -lt 30; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/health/live' -TimeoutSec 3
+              if ($response.StatusCode -eq 200) { $startedAgain = $true; break }
+            } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $startedAgain) { throw 'The service did not return healthy after stop/start.' }
+          $serviceProcess = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
+          if (-not $serviceProcess.ProcessId) { throw 'The Windows service has no running process to test recovery.' }
+          Stop-Process -Id $serviceProcess.ProcessId -Force
+          $recovered = $false
+          for ($attempt = 0; $attempt -lt 45; $attempt++) {
+            try {
+              $response = Invoke-WebRequest -Uri 'http://127.0.0.1:2785/api/health/live' -TimeoutSec 3
+              if ($response.StatusCode -eq 200) { $recovered = $true; break }
+            } catch { Start-Sleep -Seconds 2 }
+          }
+          if (-not $recovered) { throw 'The Windows service did not recover after an unexpected process exit.' }
+          Write-Host 'Windows service stop/start and automatic failure recovery passed.'
+
           $sentinel = Join-Path $stateDir 'data/keep-on-uninstall.test'
           Set-Content -Path $sentinel -Value 'synthetic retention probe' -Encoding ascii
+          $upgrade = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          if ($upgrade.ExitCode -ne 0) { throw "In-place upgrade returned $($upgrade.ExitCode)." }
+          if (-not (Test-Path $sentinel)) { throw 'In-place upgrade did not preserve personal data.' }
+          $upgradeService = Get-Service -Name $serviceName
+          if ($upgradeService.StartType -ne 'Automatic' -or $upgradeService.Status -ne 'Running') { throw 'The upgraded service did not return to automatic/running state.' }
+          Write-Host 'In-place update preserved the synthetic data sentinel and restored the service.'
           $uninstaller = Join-Path $installDir 'unins000.exe'
           $defaultUninstall = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($defaultUninstall.ExitCode -ne 0) { throw "Default uninstaller returned $($defaultUninstall.ExitCode)." }

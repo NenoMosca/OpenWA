@@ -99,7 +99,7 @@ export interface RawMessageFields {
   isForwarded?: boolean;
   forwardingScore?: number;
   /** Raw wwebjs payload; `notifyName` carries the sender's push name without an extra lookup. */
-  _data?: { notifyName?: string; ephemeralDuration?: number };
+  _data?: { notifyName?: string; ephemeralDuration?: number; isViewOnce?: boolean };
   /** Set on `order` messages: the placed order's id, and the single-order token that unlocks its items. */
   orderId?: string;
   token?: string;
@@ -152,6 +152,7 @@ export function buildIncomingMessageBase(msg: RawMessageFields): IncomingMessage
     // Flag status/story broadcasts here (the engine-specific `status@broadcast` pseudo-JID stays in
     // the adapter) so engine-neutral code can skip them without matching the literal.
     isStatusBroadcast: msg.to === 'status@broadcast' || chatId === 'status@broadcast',
+    ...(msg._data?.isViewOnce === true ? { isViewOnce: true } : {}),
   };
 
   // In a group, `from` is the group JID, so `author` is the only way to know the real sender.

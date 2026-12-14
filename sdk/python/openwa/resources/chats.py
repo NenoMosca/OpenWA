@@ -21,6 +21,9 @@ from ..types import (
     SubscribePresenceRequest,
     SendChatStateRequest,
     SuccessResult,
+    ChatArchiveConsentRecord,
+    SetChatArchiveConsentRequest,
+    RevokeChatArchiveConsentRequest,
 )
 
 if TYPE_CHECKING:
@@ -35,6 +38,22 @@ class ListChatsQuery(TypedDict, total=False):
 class ChatsResource:
     def __init__(self, http: "HttpExecutor") -> None:
         self._http = http
+
+    def get_archive_consent(self, session_id: str, chat_id: str) -> ChatArchiveConsentRecord | None:
+        """Read the operator-recorded authorization for one exact session/chat scope."""
+        return self._http.request(
+            "GET", f"/api/sessions/{quote_segment(session_id)}/chats/archive-consent", query={"chatId": chat_id}
+        )
+
+    def set_archive_consent(self, session_id: str, body: SetChatArchiveConsentRequest) -> ChatArchiveConsentRecord:
+        """Record the operator's attestation for the exact chat scope."""
+        return self._http.request("PUT", f"/api/sessions/{quote_segment(session_id)}/chats/archive-consent", body=body)
+
+    def revoke_archive_consent(self, session_id: str, chat_id: str) -> SuccessResult:
+        """Revoke and erase retained archive data for one exact chat scope."""
+        return self._http.request(
+            "DELETE", f"/api/sessions/{quote_segment(session_id)}/chats/archive-consent", body={"chatId": chat_id}
+        )
 
     def list(self, session_id: str, query: ListChatsQuery | None = None) -> list[ChatSummary]:
         return self._http.request("GET", f"/api/sessions/{quote_segment(session_id)}/chats", query=query)

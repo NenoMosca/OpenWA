@@ -241,6 +241,26 @@ describe('ChatMediaArchiveService', () => {
       expect(reloaded.mediaMimetype).toBe('image/png');
     });
 
+    it.each([
+      ['image/png', 'image', 'png'],
+      ['video/mp4', 'video', 'mp4'],
+      ['audio/ogg', 'audio', 'ogg'],
+      ['application/pdf', 'document', 'pdf'],
+    ])('archives synthetic %s media', async (mimetype, type, extension) => {
+      const bytes = Buffer.from(`synthetic ${type} bytes`);
+      const row = await saveRow({ mimetype, data: bytes.toString('base64') }, { type });
+
+      const key = await enabled().archive(row);
+
+      expect(key).toMatch(new RegExp(`^${CHAT_MEDIA_PREFIX}sess-1/[0-9a-f-]{36}\\.${extension}$`));
+      expect(await storageService.getFile(key!)).toEqual(bytes);
+      await expect(repository.findOneByOrFail({ id: row.id })).resolves.toMatchObject({
+        type,
+        mediaPath: key,
+        mediaMimetype: mimetype,
+      });
+    });
+
     it('leaves the inline copy untouched — archiving is additive, not a move', async () => {
       const base64 = PNG.toString('base64');
       const row = await saveRow({ mimetype: 'image/png', data: base64 });
@@ -267,6 +287,7 @@ describe('ChatMediaArchiveService', () => {
       ['media the engine omitted', { mimetype: 'image/png', omitted: true, sizeBytes: 10 }],
       ['media with no bytes', { mimetype: 'image/png' }],
       ['media with no declared mimetype', { data: 'AAAA' }],
+      ['one-time-view media', { mimetype: 'image/png', data: PNG.toString('base64'), viewOnce: true }],
     ])('skips %s', async (_label, media) => {
       const row = await saveRow(media);
       expect(await enabled().archive(row)).toBeNull();

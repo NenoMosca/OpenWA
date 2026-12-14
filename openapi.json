@@ -24785,6 +24785,18 @@
             "items": {
               "type": "object"
             }
+          },
+          "chatArchiveConsents": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "authorizedMessageSnapshots": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "required": [
@@ -24804,7 +24816,9 @@
           "integrationDeliveryFailures",
           "statusUpdates",
           "automationRules",
-          "pacingChatSpellings"
+          "pacingChatSpellings",
+          "chatArchiveConsents",
+          "authorizedMessageSnapshots"
         ]
       },
       "TableCountsDto": {
@@ -24877,6 +24891,14 @@
           "pacingChatSpellings": {
             "type": "number",
             "example": 3
+          },
+          "chatArchiveConsents": {
+            "type": "number",
+            "example": 0
+          },
+          "authorizedMessageSnapshots": {
+            "type": "number",
+            "example": 0
           }
         },
         "required": [
@@ -24896,7 +24918,9 @@
           "integrationDeliveryFailures",
           "statusUpdates",
           "automationRules",
-          "pacingChatSpellings"
+          "pacingChatSpellings",
+          "chatArchiveConsents",
+          "authorizedMessageSnapshots"
         ]
       },
       "OmittedInlineMediaDto": {
@@ -24973,7 +24997,7 @@
         "properties": {
           "tables": {
             "type": "object",
-            "description": "Every one of the 17 migration tables is emptied before the restore runs, so a key omitted here is restored EMPTY rather than left untouched. Post the whole GET /api/infra/export-data payload, not a hand-built subset.",
+            "description": "Every one of the 19 migration tables is emptied before the restore runs, so a key omitted here is restored EMPTY rather than left untouched. Post the whole GET /api/infra/export-data payload, not a hand-built subset.",
             "properties": {
               "sessions": {
                 "type": "array"
@@ -25024,6 +25048,12 @@
                 "type": "array"
               },
               "pacingChatSpellings": {
+                "type": "array"
+              },
+              "chatArchiveConsents": {
+                "type": "array"
+              },
+              "authorizedMessageSnapshots": {
                 "type": "array"
               }
             }

@@ -540,7 +540,8 @@ ListMessagesQuery = TypedDict(
     # ``after`` is a keyset cursor: the id of the last message of the previous page.
     {"chatId": Jid, "from": Jid, "limit": int, "offset": int, "after": str, "inlineMedia": bool,
      "since": float, "until": float, "direction": Literal["incoming", "outgoing"],
-     "orderBy": Literal["createdAt", "timestamp"], "type": str, "messageId": str},
+     "orderBy": Literal["createdAt", "timestamp"], "type": str, "messageId": str,
+     "includeAuthorizedHistory": bool},
     total=False,
 )
 
@@ -576,8 +577,37 @@ MessageRecord = TypedDict(
         "metadata": NotRequired[Optional[dict]],
         "status": DeliveryStatus,
         "createdAt": str,
+        "authorizedHistory": NotRequired[list[dict]],
     },
 )
+
+
+class ParticipantArchiveConsentRequest(TypedDict):
+    participantId: Jid
+    consentedAt: str
+    evidence: str
+
+
+class SetChatArchiveConsentRequest(TypedDict):
+    chatId: Jid
+    participants: list[ParticipantArchiveConsentRequest]
+    retentionDays: NotRequired[int]
+
+
+class RevokeChatArchiveConsentRequest(TypedDict):
+    chatId: Jid
+
+
+class ChatArchiveConsentRecord(TypedDict):
+    id: str
+    sessionId: str
+    chatId: Jid
+    participants: list[ParticipantArchiveConsentRequest]
+    retentionDays: int
+    recordedByKeyId: str | None
+    revokedAt: str | None
+    createdAt: str
+    updatedAt: str
 
 
 class ChatHistoryMedia(TypedDict):

@@ -6,7 +6,7 @@ describe('Portuguese Swagger localization', () => {
   it('localizes display labels while preserving routes, operation IDs and schemas', () => {
     const source = {
       openapi: '3.0.0',
-      info: { title: 'OpenWA API', version: '1.0', description: 'English description' },
+      info: { title: 'OpenWA API', version: '1.0', description: 'Exact chat ID this authorization applies to.' },
       tags: [{ name: 'messages', description: 'Send and manage messages' }],
       paths: {
         '/api/sessions/{sessionId}/chats/archive-consent': {
@@ -33,8 +33,8 @@ describe('Portuguese Swagger localization', () => {
       'Registrar autorizações explícitas dos participantes da conversa',
     );
     expect(translated.tags?.[0]).toEqual({ name: 'Mensagens', description: 'Envio e gerenciamento de mensagens' });
-    expect(source.info.description).toBe('English description');
-    expect(translated.info.description).toContain('API de código aberto');
+    expect(source.info.description).toBe('Exact chat ID this authorization applies to.');
+    expect(translated.info.description).toBe('Identificador exato da conversa abrangida por esta autorização.');
   });
 
   it('localizes every operation summary in the checked-in OpenAPI snapshot', () => {
@@ -55,5 +55,32 @@ describe('Portuguese Swagger localization', () => {
     }
 
     expect(count).toBe(199);
+  });
+
+  it('translates every title, summary and description in the checked-in OpenAPI snapshot', () => {
+    const source = openApi as unknown as OpenAPIObject;
+    const translated = localizeSwaggerPortuguese(source);
+    const untranslated: string[] = [];
+    const missingTechnicalLiterals: string[] = [];
+    const visit = (left: unknown, right: unknown): void => {
+      if (!left || typeof left !== 'object' || !right || typeof right !== 'object') return;
+      for (const [key, value] of Object.entries(left)) {
+        const localizedValue = (right as Record<string, unknown>)[key];
+        if ((key === 'title' || key === 'summary' || key === 'description') && typeof value === 'string') {
+          if (localizedValue === value && value !== 'OpenWA API') untranslated.push(value);
+          for (const [, literal] of value.matchAll(/`([^`]+)`/g)) {
+            if (typeof localizedValue !== 'string' || !localizedValue.includes(literal)) {
+              missingTechnicalLiterals.push(literal);
+            }
+          }
+        } else {
+          visit(value, localizedValue);
+        }
+      }
+    };
+
+    visit(source, translated);
+    expect(untranslated).toEqual([]);
+    expect(missingTechnicalLiterals).toEqual([]);
   });
 });

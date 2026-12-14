@@ -119,6 +119,35 @@ test('count badges resolve to a non-key, interpolated string in every locale', (
   }
 });
 
+test('the Brazilian Portuguese catalog covers every English key without long untranslated prose', () => {
+  const english = JSON.parse(readFileSync(join(LOCALES_DIR, 'en.json'), 'utf8')) as Record<string, unknown>;
+  const portuguese = JSON.parse(readFileSync(join(LOCALES_DIR, 'pt-BR.json'), 'utf8')) as Record<string, unknown>;
+  const flatten = (value: Record<string, unknown>, prefix = '', output = new Map<string, unknown>()) => {
+    for (const [key, child] of Object.entries(value)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      if (child && typeof child === 'object' && !Array.isArray(child)) {
+        flatten(child as Record<string, unknown>, path, output);
+      } else {
+        output.set(path, child);
+      }
+    }
+    return output;
+  };
+  const englishEntries = flatten(english);
+  const portugueseEntries = flatten(portuguese);
+  const missing = [...englishEntries.keys()].filter(key => !portugueseEntries.has(key));
+  const untranslated = [...englishEntries].filter(([key, value]) => {
+    const localized = portugueseEntries.get(key);
+    if (typeof value !== 'string' || value !== localized || value.length < 20) return false;
+    const prose = value.replace(/\{\{.*?\}\}/g, '');
+    if (/^[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(prose.trim())) return false;
+    return /\p{L}{2,}/u.test(prose);
+  });
+
+  assert.deepEqual(missing, []);
+  assert.deepEqual(untranslated.map(([key]) => key), []);
+});
+
 test('Hebrew dual + Arabic plural categories resolve for the filter badge', () => {
   assert.equal(i18n.t('webhooks.filters.badge', { lng: 'he', count: 2 }), 'שני מסננים');
   assert.equal(i18n.t('webhooks.filters.badge', { lng: 'he', count: 5 }), '5 מסננים');

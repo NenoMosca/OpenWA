@@ -24,6 +24,7 @@ import {
   contentTypeOf,
   droppedMessageTime,
   isBaileysCatalogShare,
+  isBaileysViewOnce,
   isNonContent,
   isNoiseOnly,
   mapBaileysMessageType,
@@ -613,6 +614,30 @@ describe('buildIncomingMessageFromBaileys', () => {
       { id: 'yes', text: 'Sim' },
       { id: 'no', text: 'Não' },
     ]);
+  });
+
+  it('retains the one-time-view marker through the neutral mapping', () => {
+    expect(buildIncomingMessageFromBaileys({ ...base, isViewOnce: true }).isViewOnce).toBe(true);
+    expect(buildIncomingMessageFromBaileys(base).isViewOnce).toBeUndefined();
+  });
+});
+
+describe('isBaileysViewOnce', () => {
+  it.each(['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'])(
+    'detects a %s wrapper, including inside a disappearing-message envelope',
+    wrapper => {
+      expect(isBaileysViewOnce({ ephemeralMessage: { message: { [wrapper]: { message: { imageMessage: {} } } } } })).toBe(
+        true,
+      );
+    },
+  );
+
+  it('detects a media viewOnce flag without treating quoted content as the outer media', () => {
+    expect(isBaileysViewOnce({ imageMessage: { viewOnce: true } })).toBe(true);
+    expect(isBaileysViewOnce({ extendedTextMessage: { contextInfo: { quotedMessage: { imageMessage: { viewOnce: true } } } } })).toBe(
+      false,
+    );
+    expect(isBaileysViewOnce({ imageMessage: { viewOnce: false } })).toBe(false);
   });
 });
 

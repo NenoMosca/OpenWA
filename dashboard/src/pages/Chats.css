@@ -2020,6 +2020,12 @@
   background: var(--chat-panel-header);
 }
 
+.chats-page .chat-archive-consent-panel input[type='number']:focus-visible {
+  border-color: var(--focus-ring);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .chats-page .chat-archive-consent-actions {
   display: flex;
   gap: 0.5rem;

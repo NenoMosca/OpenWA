@@ -1,48 +1,48 @@
-# OpenWA Personal — estado da Missão Final
+# OpenWA Personal — estado consolidado
 
-## Estado atual
+Atualização: 2026-12-14. Este estado incorpora as evidências das Missões 02, 02.2 e 02.3 ao trabalho final. Nenhuma Missão 03 foi iniciada.
 
-O trabalho está na branch `task/mission-final-features`, criada a partir de `task/mission-02-2`. A branch `main` não foi alterada. Os relatórios e evidências das Missões 02, 02.2 e 02.3 continuam preservados; a Missão 02.3 foi incorporada como evidência, sem uma tarefa ou implementação independente.
+## GitHub e preservação
 
-Commits desta continuação: `5d97839e6` reduz o custo de compressão do instalador Inno Setup, `4371988a9`/`4edb7f879` implementam o arquivo autorizado, a apresentação no dashboard e as rotas Swagger localizadas, `65a220e08` adiciona diagnóstico do registro do serviço, `d115b603b` ajusta a sintaxe dos argumentos, `bc8ca5979` passa a linha de comando explicitamente e copia diretórios do payload com `robocopy`, e `260b0c042` cita o valor completo de `binPath`, incluindo o argumento `--service`, e `a10748e1e` tolera arquivos de log vazios.
+- Desenvolvimento atual em `task/mission-final-features`, derivada da branch de tarefa do PR #1.
+- O PR #1 mantém como destino `personal`; não houve merge.
+- `main` permaneceu intacta. Nenhuma release pública foi criada.
+- As alterações desta etapa ainda precisam ser commitadas e publicadas no PR. O Actions final deve usar o SHA consolidado.
 
-## Implementado nesta continuação
+## Funcionalidades consolidadas
 
-- Registro de autorização para par exato sessão/conversa, participantes, data/hora e evidência textual, com retenção limitada de 1 a 365 dias. Curingas e duplicatas são rejeitados.
-- Preservação do texto anterior antes do tombstone de mensagem apagada e captura de texto anterior quando uma mensagem é editada. Mensagens não autorizadas continuam seguindo a limpeza padrão.
-- Revogação que apaga snapshots, libera referências de mídia e bloqueia novas leituras. Retenção e armazenamento respeitam a autorização exata e o limite global configurado.
-- Histórico autorizado mostrado dentro do balão da mensagem original; a mídia disponível usa a rota de download autenticada já existente.
-- Painel do operador para registrar/revogar autorização, informar evidência e ajustar retenção. A aplicação não verifica a identidade de participantes nem compara a lista automaticamente com o roster do WhatsApp: trata-se de atestação inserida pelo operador.
-- Catálogos do dashboard sincronizados em 14 idiomas, com 1.261 chaves por idioma. A auditoria de chaves literais e a verificação de paridade passaram.
-- Swagger disponível em `/api/docs` (pt-BR) e `/api/docs/en` (inglês). Os 199 resumos de operação existentes no snapshot são cobertos pelo catálogo pt-BR. A tradução do Swagger continua **parcial**: descrições de operações, parâmetros, exemplos, respostas e várias descrições de propriedades ainda estão em inglês. Rotas, identificadores, schemas e valores do contrato foram preservados.
-- Workflow Windows consulta também o Swagger em inglês e mantém apenas `contents: read`. O passo de empacotamento usa compressão menos custosa; o cache npm existente continua vinculado aos dois lockfiles e às ações fixadas. O commit `bc8ca5979` substitui `Copy-Item -Recurse` por cópia paralela `robocopy` para `dist`, `node_modules` e dashboard, aceitando somente códigos de retorno documentados abaixo de 8.
+- Anti-Delete e Anti-Edit em conversas exatas para as quais o operador registrou autorização explícita.
+- Snapshots incorporados à mensagem original no histórico da conversa; sem autorização, mantém-se a limpeza normal.
+- Arquivamento autorizado de texto, imagem, vídeo, áudio e documento; visualização única não é arquivada.
+- Retenção limitada, expurgo e revogação que elimina os dados daquele escopo.
+- Backup/exportação e restauração/importação incluem consentimentos e snapshots.
+- Dashboard oferece ações de autorização e histórico; cinco SDKs cobrem os novos endpoints e a opção de leitura de histórico.
+- Dashboard possui 1.261 chaves em cada catálogo e a cobertura de paridade é automatizada. Swagger traduz `title`, `summary` e `description` recursivamente com chaves de idioma pt-BR/inglês; paths, schemas e identificadores permanecem inalterados.
+- Windows: instalador, serviço, bandeja, atalhos e pacote com auto-teste sintético de backup. O run histórico `49217902335` aprovou um SHA anterior; o run do SHA definitivo ainda precisa ser executado e conferido.
 
-## Verificações desta continuação
+## Validações observadas nesta etapa
 
-| Verificação                                                                                      | Resultado                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx tsc --noEmit -p tsconfig.json`                                                              | Aprovado.                                                                                                                                   |
-| `dashboard/npm run typecheck`                                                                    | Aprovado.                                                                                                                                   |
-| `dashboard/npm run i18n:check`                                                                   | Aprovado: 14 catálogos, 1.261 chaves cada.                                                                                                  |
-| Testes de locale e endereço alemão (`locales.test.ts`, `locales-de-address.test.ts`)             | Aprovados: 35/35.                                                                                                                           |
-| Testes de contraste de borda e RTL                                                               | Aprovados: 21/21.                                                                                                                           |
-| Testes backend direcionados: consentimento, mídia, projeção/mutação, OpenAPI e tipos de contrato | Aprovados: 5 suítes, 241 testes; inclui proteção contra apagar mídia fora de `chat-media/`.                                                 |
-| Testes direcionados ChatThread e retry de mídia                                                  | Aprovados: 95/95. O painel de autorização foi movido para fora do contêiner rolável e a consulta de consentimento ocorre ao abrir o painel. |
-| `npm run openapi:export` e `npm run openapi:check`                                               | Aprovados; snapshot consistente com 167 paths.                                                                                              |
-| `npm run build:all`                                                                              | Aprovado: build NestJS, TypeScript do dashboard e Vite de produção.                                                                         |
-| `git diff --check`                                                                               | Aprovado após as alterações funcionais e antes do commit.                                                                                   |
+- API NestJS: `npm run build` aprovado.
+- Dashboard: `npm run typecheck` e `npm run build` aprovados; 3.179 módulos compilados.
+- Tradução dashboard: `npm run i18n:check` aprovado com 14 catálogos/1.261 chaves.
+- OpenAPI: snapshot 0.37.0/167 paths sincronizado.
+- SDK: 579 pares de contrato conformes; 162 schemas e 125 paths cobertos pelos cinco SDKs.
+- Scripts: 511 testes aprovados, sem falhas ou ignorados.
+- `npm audit`: raiz e dashboard sem advisories após os overrides documentados.
+- E2E inicial: 33 suites/404 testes aprovados; 7 suites/50 testes ignorados; 1 suite/6 testes falhou por hook `beforeAll` de 5 segundos em `search.e2e-spec.ts`. A causa ainda requer reprodução isolada.
+- Dashboard completo inicial: 3.094/3.098 aprovados. Três falhas eram URLs de fixture desatualizadas após `includeAuthorizedHistory=true`, uma era foco visível no campo novo. Todos os quatro casos dirigidos passaram após correção; suíte completa pendente de repetição.
+- Backend completo: execução `umask 022 && npm test -- --runInBand` em andamento; resultado final será registrado em `RELATORIO_TESTES_FINAL.md`.
 
-As suítes completas de backend e dashboard não foram repetidas nesta continuação. A regressão anterior do dashboard e os diagnósticos das duas falhas residuais do ambiente Linux permanecem nos relatórios da Missão 02.3. Nenhuma conta real do WhatsApp foi conectada.
+Detalhes dos comandos e limitações estão em [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md). Os 17 advisories iniciais e correções estão em [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md). A história documental das missões anteriores permanece preservada nos relatórios de Missão 02.
 
-## Limitações e pendências
+## Limite do consentimento
 
-- Autorização é registrada por operador a partir de evidência textual; OpenWA não prova identidade, validade da prova nem consentimento atual de todos os participantes. Não apresentar este mecanismo como verificação independente.
-- Swagger não está traduzido integralmente. A interface do dashboard tem paridade de chaves, mas paridade não substitui revisão humana de qualidade de cada tradução. A tentativa de gerar o catálogo pt-BR recebeu HTTP 429 do endpoint público; dois endpoints alternativos foram bloqueados com HTTP 403. Nenhuma tradução automática parcial foi incorporada e o produto não depende de tradução remota.
-- As verificações focadas do ChatThread passaram depois de mover o painel de autorização para fora do contêiner rolável. A regressão integral do dashboard não foi repetida nesta continuação; resultados anteriores permanecem documentados.
-- O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, falhou na criação do serviço com `sc.exe` código 1639. `bc8ca5979` passou uma linha de argumentos explícita para PowerShell 5.1 e captura stdout/stderr. A revisão `260b0c042` cita `binPath` inteiro como um único valor, inclusive o argumento `--service`. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) falhou porque `.Trim()` recebeu log vazio e escondeu o retorno do `sc.exe`. O run [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) passou em 14m18s para `a10748e1e`: montagem, serviço, API/dashboard/Swagger nos dois idiomas, upgrade, preservação padrão de dados, exclusão explícita e upload do instalador/checksum.
-- Permanecem riscos e achados de dependências descritos em `SEGURANCA_MISSAO_FINAL.md`; nenhum manifest ou lockfile foi alterado nesta continuação.
-- FFmpeg e o caso DNS/SSRF de `RELATORIO_MISSAO02_3.md` permanecem classificados com as evidências existentes. Não relaxar a proteção SSRF.
+O software registra a atestação do operador e aplica as regras de escopo/retenção/revogação. Ele não identifica participantes nem confirma que consentiram. O operador deve obter e guardar autorização por um meio externo antes de ativar a retenção.
 
-## Preservação e entrega
+## Critérios ainda sem aprovação final
 
-O PR #1 segue aberto e direcionado a `personal`; `task/mission-02-2` avançou por fast-forward até `73e625c1b` (registro documental da homologação). O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. Os runs anteriores continuam sem cancelamento. Nenhuma execução foi cancelada. O run Windows [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) passou para o código `a10748e1e`; runs anteriores permanecem sem cancelamento.
+1. Resultado final do backend e repetição integral do dashboard.
+2. Execução isolada de `search.e2e-spec.ts` e registro do E2E definitivo.
+3. Execução Windows após o commit definitivo, artefato e manifesto SHA do mesmo run.
+4. Conferência interativa real da bandeja e operação visual de backup/restauração em Windows.
+5. Commit e atualização do PR #1, sem merge automático.

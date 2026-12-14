@@ -1585,6 +1585,9 @@ export class InfraDataService implements OnApplicationBootstrap, OnModuleDestroy
           await clearTable('integration_delivery_failures');
           // status_updates has no FK to sessions; clear it explicitly so the replace is complete.
           await clearTable('status_updates');
+          // These session-scoped authorization records have no FK; replace them explicitly.
+          await clearTable('authorized_message_snapshots');
+          await clearTable('chat_archive_consents');
           // Session ownership is CLUSTER RUNTIME STATE, not backup payload: which process currently holds
           // a session's engine, and until when. The replace below deletes it along with everything else,
           // and the sessions importer does not restore it (deliberately — see below), so without this the

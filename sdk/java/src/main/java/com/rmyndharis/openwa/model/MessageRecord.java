@@ -1,6 +1,7 @@
 package com.rmyndharis.openwa.model;
 
 import java.util.Map;
+import java.util.List;
 
 /**
  * A persisted message row, as returned by {@code GET /sessions/:id/messages}.
@@ -37,4 +38,6 @@ public record MessageRecord(
     Long timestamp,
     Map<String, Object> metadata,
     DeliveryStatus status,
-    String createdAt) {}
+    String createdAt,
+    /** Previous authorized text versions, only when explicitly requested for a consented chat. */
+    List<Map<String, Object>> authorizedHistory) {}

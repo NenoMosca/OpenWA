@@ -1314,6 +1314,8 @@ export interface BaileysIncomingFields {
   contentType: string | undefined;
   /** `audioMessage.ptt === true` — distinguishes a voice note from an audio file. */
   isPtt?: boolean;
+  /** True when the original WAMessage carried a one-time-view envelope or media flag. */
+  isViewOnce?: boolean;
   timestamp: number;
   pushName?: string;
   /** The account's own normalized JID, for from/to on outgoing messages. */
@@ -1349,6 +1351,27 @@ export interface BaileysIncomingFields {
   album?: IncomingMessage['album'];
   /** The message an HD copy copies; see {@link extractBaileysHdCopy}. */
   hdCopyOf?: string;
+}
+
+/** Detect a one-time-view envelope before Baileys' normalizer strips the wrapper. */
+export function isBaileysViewOnce(message: unknown): boolean {
+  const viewOnceWrappers = new Set(['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension']);
+  const mediaFields = ['imageMessage', 'videoMessage', 'audioMessage', 'documentMessage'];
+  let current = message as Record<string, unknown> | null;
+  for (let depth = 0; depth < 8 && current; depth++) {
+    if (Object.keys(current).some(key => viewOnceWrappers.has(key))) return true;
+    for (const field of mediaFields) {
+      const media = current[field];
+      if (media && typeof media === 'object' && (media as { viewOnce?: unknown }).viewOnce === true) return true;
+    }
+    const wrapper = ['ephemeralMessage', 'documentWithCaptionMessage', 'editedMessage'].find(key => {
+      const value = current?.[key];
+      return value && typeof value === 'object' && 'message' in value;
+    });
+    const nested = wrapper ? current[wrapper] : undefined;
+    current = nested && typeof nested === 'object' ? ((nested as { message?: unknown }).message as typeof current) : null;
+  }
+  return false;
 }
 
 /**
@@ -1487,6 +1510,7 @@ export function buildIncomingMessageFromBaileys(
     isGroup,
     kind: chatKind(chatId),
     isStatusBroadcast,
+    ...(fields.isViewOnce === true ? { isViewOnce: true } : {}),
   };
 
   // The sender behind a group message, the poster behind a status broadcast and the sender behind a

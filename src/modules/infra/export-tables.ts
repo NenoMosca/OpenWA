@@ -467,6 +467,9 @@ export const EXPORT_TABLES: AnyExportTable[] = [
   // pacing_chat_spellings FKs sessions ON DELETE CASCADE the same way; without it a restore would judge contacts known
   // under another spelling as new again.
   defineExportTable({ key: 'pacingChatSpellings', table: 'pacing_chat_spellings', optional: true, sessionFk: true }),
+  // These session-scoped authorization records have no FK; include them explicitly in replacement backups.
+  defineExportTable({ key: 'chatArchiveConsents', table: 'chat_archive_consents', optional: true }),
+  defineExportTable({ key: 'authorizedMessageSnapshots', table: 'authorized_message_snapshots', optional: true }),
 ];
 
 /**

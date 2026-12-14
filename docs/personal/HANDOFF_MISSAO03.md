@@ -1,44 +1,38 @@
-# Handoff — estado incorporado à Missão Final
+# Handoff — entrega OpenWA Personal
 
-Este arquivo preserva o destino e os invariantes do handoff anterior. A Missão 02.3 não foi mantida como tarefa independente e esta atualização não inicia a Missão 03.
+Nenhuma Missão 03 foi iniciada. Este handoff reúne a operação e a homologação manual do trabalho final.
 
 ## Estado de trabalho
 
-- Branch atual da implementação: `task/mission-final-features`, derivada de `task/mission-02-2`.
-- Commits da continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b`, `bc8ca5979`, `260b0c042` e `a10748e1e`.
-- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `73e625c1b`, mantendo `personal` como destino.
-- A branch local `task/mission-final-features` permanece como branch de trabalho. Nenhum merge do PR foi feito.
-- Não modificar `main`, não publicar release e não conectar contas reais do WhatsApp.
+- Branch local de consolidação: `task/mission-final-features`, derivada da branch de tarefa que alimenta o PR #1.
+- Destino do PR #1: `personal`. O PR permanece aberto; nenhum merge foi feito.
+- `main` não foi alterada. Nenhuma release pública foi criada.
+- O commit local precisa ser publicado no PR e a execução do workflow Windows correspondente ao SHA final precisa ser verificada antes de chamar o instalador de homologado.
+- Testes usam exclusivamente dados sintéticos; nenhuma conta real do WhatsApp foi conectada.
 
 ## Trabalho incorporado
 
-- Recurso de autorização em escopo exato de sessão/conversa, snapshots de texto apagado/editado, expurgo/revogação, retenção finita de mídia e histórico acoplado à mensagem original.
-- Dashboard permite informar autorizações, evidência e retenção; consulta o estado ao abrir o painel.
-- 14 catálogos do dashboard têm 1.261 chaves e passaram verificação de paridade. Os novos textos foram distribuídos nos catálogos.
-- Swagger contém rota pt-BR e inglesa com categorias/resumos localizados e preservação do schema/rotas. A tradução total de operações, parâmetros, respostas e exemplos permanece pendente.
-- `5d97839e6` usa `lzma2/ultra` para reduzir tempo de compressão do pacote.
-- `bc8ca5979` tenta resolver `sc.exe` 1639 (argumentos inválidos no PowerShell 5.1) construindo a linha de argumentos explicitamente; também substitui cópias recursivas de grandes diretórios por `robocopy /MT:16` com verificação dos códigos de saída. `260b0c042` cita o caminho e `--service` como o valor completo de `binPath`; `a10748e1e` tolera logs vazios. O run [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) passou em 14m18s, incluindo serviço, API/dashboard/Swagger, atualização, desinstalação e upload do instalador/checksum.
-- Docs detalhados e contagens atuais estão em `RELATORIO_FINAL_MISSAO.md` e `STATUS_MISSAO_FINAL.md`.
+- Autorização de arquivo em escopo exato de sessão/conversa, captura de snapshots de mensagens apagadas/editadas, integração ao histórico da conversa, retenção finita, expurgo e revogação.
+- Arquivo autorizado de texto, imagem, vídeo, áudio e documento. Mensagens de visualização única são excluídas.
+- Importação/exportação de backup inclui as novas tabelas de consentimento e snapshots de mensagens.
+- Painel em português brasileiro com opção inglesa e paridade automatizada; tradução Swagger recursiva sem alteração de paths ou schemas.
+- Cinco SDKs atualizados para os endpoints de autorização e a opção de carregar histórico autorizado.
+- Guias de instalação, uso, backup/restauração e atualização/recuperação; relatórios de teste e segurança e checklist em `docs/personal/`.
 
-## Evidência de teste nesta continuação
+## Evidência e pendências
 
-- Backend direcionado: 5 suítes, 241 testes aprovados.
-- Dashboard direcionado: locale 35/35; CSS contraste/RTL 21/21; ChatThread + retry 95/95.
-- Backend/dashboard TypeScript, paridade de locale, export/check OpenAPI e build: aprovados.
-- `npm run build:all` concluiu em Linux. Não substitui Actions no Windows.
-- Não repetir a suíte completa do backend sem necessidade; as restrições da Missão 02.3 e o diagnóstico FFmpeg/SSRF seguem em `RELATORIO_MISSAO02_3.md`.
+Consultar [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md), [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md) e [CHECKLIST_ACEITACAO_FINAL.md](CHECKLIST_ACEITACAO_FINAL.md). A suíte backend completa, a repetição integral do dashboard, o E2E isolado de pesquisa, a auditoria npm do dashboard e o Windows runner final devem aparecer como passados/falhos/ignorados com evidência própria. Ignorados não equivalem a aprovados.
 
-## Consentimento e segurança
+O runner Windows valida instalação, serviço automático e recuperação, API/dashboard/Swagger em português e inglês, atalhos, processo de bandeja, atualização e as duas modalidades de desinstalação. O pacote executa auto-teste sintético do backup criptografado. O runner não valida visualmente menus/caixas de diálogo da bandeja; faça essa conferência em uma máquina Windows isolada.
 
-O backend armazena atestação e evidência fornecidas pelo operador, não uma prova independente de consentimento. O produto não identifica participantes nem confirma o roster. Não representar o recurso como verificação criptográfica ou automática. A autorização é exata por sessão/conversa; retenção é finita; revogação apaga conteúdo arquivado. Sem autorização, permanece a limpeza padrão.
+## Homologação manual curta
 
-Não contornar SSRF, TLS, integridade de pacotes ou validação de certificado. Não atualizar manifests/lockfiles como workaround. Os achados de auditoria npm estão em `SEGURANCA_MISSAO_FINAL.md`.
+1. Baixe o instalador e `SHA256SUMS.txt` do mesmo run verde do Actions ligado ao SHA final do PR #1; confira o SHA-256 antes da instalação.
+2. Instale em uma máquina Windows isolada e confirme o serviço automático, o dashboard `http://127.0.0.1:2785/` e o Swagger `http://127.0.0.1:2785/api/docs`. Alterne entre português e inglês.
+3. Use somente contas de teste autorizadas: crie duas sessões, reinicie o serviço e confira persistência e isolamento entre sessões/conversas.
+4. Em conversas cujos participantes deram autorização obtida externamente, registre a atestação do operador e teste mensagens editadas/apagadas, histórico na conversa, arquivo de mídia, retenção e revogação. Sem consentimento real obtido fora do sistema, não habilite a retenção.
+5. Crie um backup criptografado, restaure-o em ambiente descartável e confira os dados. Teste também atualização e desinstalação preservando/removendo dados.
 
-## Pendências para fechar a entrega atual
+## Limite da atestação
 
-1. Homologação Windows do run `49217902335` concluída com sucesso para `a10748e1e`; manter link e logs como evidência.
-2. Completar tradução Swagger para pt-BR e inglês; os endpoints públicos de tradução testados retornaram HTTP 429 e HTTP 403. Não chamar de tradução integral enquanto incompleta.
-3. Atualizar os relatórios com qualquer nova evidência e executar `git diff --check`.
-4. Atualizar os relatórios com resultado do workflow Windows após a conclusão e confirmar os checks no PR #1; não cancelar o run atual.
-
-Não iniciar missão posterior antes de encerrar as pendências da Missão Final. Nenhum passo requer conexão a uma conta real do WhatsApp.
+O sistema aplica escopo, retenção e revogação à declaração do operador, mas não autentica os participantes nem verifica sua anuência. Essa declaração não é prova independente de consentimento. O operador deve obter e guardar a autorização por meios próprios e assegurar o cumprimento das regras aplicáveis.

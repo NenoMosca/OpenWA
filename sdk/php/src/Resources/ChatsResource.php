@@ -21,6 +21,32 @@ class ChatsResource
         $this->http = $http;
     }
 
+    /** Read the operator-recorded authorization for one exact session/chat scope.
+     * @return array<string,mixed>|null
+     */
+    public function getArchiveConsent(string $sessionId, string $chatId): ?array
+    {
+        return $this->http->requestNullableArray('GET', "/api/sessions/{$this->http->encodeSegment($sessionId)}/chats/archive-consent", ['chatId' => $chatId]);
+    }
+
+    /** Record the operator's attestation for the exact chat scope.
+     * @param array<string,mixed> $body
+     * @return array<string,mixed>|null
+     */
+    public function setArchiveConsent(string $sessionId, array $body): ?array
+    {
+        return $this->http->requestNullableArray('PUT', "/api/sessions/{$this->http->encodeSegment($sessionId)}/chats/archive-consent", [], $body);
+    }
+
+    /** Revoke and erase retained archive data for one exact chat scope.
+     * @param array<string,mixed> $body
+     * @return array<string,mixed>|null
+     */
+    public function revokeArchiveConsent(string $sessionId, string $chatId): ?array
+    {
+        return $this->http->requestNullableArray('DELETE', "/api/sessions/{$this->http->encodeSegment($sessionId)}/chats/archive-consent", [], ['chatId' => $chatId]);
+    }
+
     /**
      * Entries include lastMessageType when the engine knows the last message kind. On Baileys, `name` is `''` for
      * a chat held under a privacy id (`@lid`) that has no name of its own; `phone` (Baileys only; whatsapp-web.js

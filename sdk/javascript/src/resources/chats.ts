@@ -22,6 +22,9 @@ import type {
   ChatPresence,
   SendChatStateRequest,
   SuccessResult,
+  ChatArchiveConsentRecord,
+  SetChatArchiveConsentRequest,
+  RevokeChatArchiveConsentRequest,
 } from '../types.js';
 
 export interface ListChatsQuery {
@@ -31,6 +34,33 @@ export interface ListChatsQuery {
 
 export class ChatsResource {
   constructor(private readonly client: OpenWAClient) {}
+
+  /** Read the operator-recorded authorization for one exact session/chat scope. */
+  getArchiveConsent(sessionId: string, chatId: string): Promise<ChatArchiveConsentRecord | null> {
+    return this.client.request<ChatArchiveConsentRecord | null>({
+      method: 'GET',
+      path: `/api/sessions/${encodeSegment(sessionId)}/chats/archive-consent`,
+      query: { chatId },
+    });
+  }
+
+  /** Record the operator's attestation for the exact chat scope. */
+  setArchiveConsent(sessionId: string, body: SetChatArchiveConsentRequest): Promise<ChatArchiveConsentRecord> {
+    return this.client.request<ChatArchiveConsentRecord>({
+      method: 'PUT',
+      path: `/api/sessions/${encodeSegment(sessionId)}/chats/archive-consent`,
+      body,
+    });
+  }
+
+  /** Revoke and erase retained archive data for one exact chat scope. */
+  revokeArchiveConsent(sessionId: string, chatId: string): Promise<SuccessResult> {
+    return this.client.request<SuccessResult>({
+      method: 'DELETE',
+      path: `/api/sessions/${encodeSegment(sessionId)}/chats/archive-consent`,
+      body: { chatId } satisfies RevokeChatArchiveConsentRequest,
+    });
+  }
 
   /** List active chats, most recent first. */
   list(sessionId: string, query?: ListChatsQuery): Promise<ChatSummary[]> {

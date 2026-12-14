@@ -84,6 +84,7 @@ interface InlineMedia {
   data?: string;
   omitted?: boolean;
   sizeBytes?: number;
+  viewOnce?: boolean;
 }
 
 /**
@@ -217,7 +218,7 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
     if (row.mediaPath) return null;
 
     const media = (row.metadata as { media?: InlineMedia } | null | undefined)?.media;
-    if (!media?.data || media.omitted || !media.mimetype) return null;
+    if (!media?.data || media.omitted || media.viewOnce === true || !media.mimetype) return null;
     // A URL-based send stores the URL STRING as `data`, not bytes. `Buffer.from(url, 'base64')`
     // does not throw — it yields ~18 bytes of noise — and the read endpoint consults the archive
     // BEFORE the inline copy, so archiving one would serve garbage in place of the correct 404.
