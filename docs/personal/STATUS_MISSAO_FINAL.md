@@ -23,7 +23,8 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat. Sem esta camada, não ativar o arquivo de conteúdo de terceiros.
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.
 - [x] Runner Windows compilou a API, dashboard, tray e instalador, e passou o autoteste sintético criptográfico/restauração.
-- [ ] Corrigir o run `49197116253`: o setup terminou com código 0, mas o serviço `OpenWAPersonalService` não foi registrado. O run `49199323297` repete a instalação com logs de Inno/PowerShell no HEAD atual; validar a instalação, atalhos, serviço, controles da bandeja e desinstalação após identificar a causa.
+- [x] Diagnosticar os runs `49197116253` e `49200021070`: `Set-Acl` não carregou no Windows PowerShell 5.1 devido a erro de membros duplicados em `Microsoft.PowerShell.Security`.
+- [ ] Validar `80eb0572d`, que substituiu `Set-Acl` por `icacls` e mantém a ACL restrita; conferir instalação, atalhos, serviço, controles da bandeja, API/dashboard/Swagger e desinstalação em Actions.
 - [ ] Validar no runner Windows o backup/restauração do banco SQLite, sessões e mídias, incluindo reabertura de serviço e rollback; revisar acesso à senha e limpeza do ZIP temporário.
 - [ ] Gerar e validar o instalador/desinstalador x64 em runner Windows; disponibilizá-lo somente como artefato de Actions, sem release.
 - [ ] Traduzir interface, descrições, parâmetros e respostas do Swagger para pt-BR e inglês, mantendo a estrutura OpenAPI inalterada.
@@ -39,7 +40,7 @@ Comando único para retomar a branch sincronizada:
 git switch task/mission-02-2 && git pull --ff-only origin task/mission-02-2
 ```
 
-Depois leia este checklist e `RELATORIO_FINAL_MISSAO.md`; o próximo item ativo é investigar o log de instalação no run `49199323297`. Para repetir as verificações direcionadas do idioma:
+Depois leia este checklist e `RELATORIO_FINAL_MISSAO.md`; o próximo item ativo é validar em Actions a correção `80eb0572d`. Para repetir as verificações direcionadas do idioma:
 
 ```bash
 cd /workspace/OpenWA
@@ -51,5 +52,5 @@ O diagnóstico consolidado dos testes de referência está em `RELATORIO_MISSAO0
 ## Limitações operacionais já verificadas
 
 - O ambiente de trabalho atual é Linux e não tem `dotnet`, Wine nem Inno Setup instalados; portanto não valida diretamente um executável Windows.
-- Na Missão 02.3, a integração não tinha permissão para consultar Actions (HTTP 403). Na Missão Final, o runner hospedado acessível compilou/pacotou o instalador e executou o autoteste; a instalação falhou por serviço ausente. O run de diagnóstico atualizado `49199323297` ainda está em andamento.
+- Na Missão 02.3, a integração não tinha permissão para consultar Actions (HTTP 403). Na Missão Final, Actions hospedado compilou e empacotou o instalador, aprovou o autoteste de backup/restauração, mas reprovou a instalação no run `49200021070` por falha de carregamento do módulo de ACL no PowerShell 5.1. O commit `80eb0572d` troca a forma de aplicar ACL; seu smoke test ainda está pendente.
 - As falhas herdadas do runner em FFmpeg e DNS/SSRF estão classificadas em `RELATORIO_MISSAO02_3.md`; não devem ser ocultadas, ignoradas ou “corrigidas” relaxando controles.

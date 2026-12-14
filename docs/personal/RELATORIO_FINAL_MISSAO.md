@@ -36,7 +36,8 @@
 | Actions `49197116253` — autoteste criptográfico de backup/restauração | Aprovado como etapa da montagem do payload. |
 | Actions `49197116253` — instalação/serviço/API/dashboard/Swagger | Reprovado: o instalador retornou sucesso, mas `Get-Service OpenWAPersonalService` não encontrou o serviço; as verificações HTTP não chegaram a executar. |
 | Actions `49198489564` — build duplicado de commit anterior | Cancelado antes da instalação para manter apenas o run do HEAD atual. |
-| Actions `49199323297` — build com transcript Inno/PowerShell e HEAD atual | Em andamento; ainda não há conclusão nem artefato. |
+| Actions `49200021070` — diagnóstico com transcript e log do Inno Setup | Reprovado na instalação: `Install-Service.ps1` falhou em `Set-Acl`; Windows PowerShell 5.1 não carregou `Microsoft.PowerShell.Security` porque encontrou membros `ObjectSecurity` duplicados (`AuditToString`, `AccessToString`, `Sddl`, `Access`, `Group`, `Owner`, `Path`). Build, publish .NET, autoteste de backup e compilação do instalador passaram; smoke HTTP/desinstalação não executaram. |
+| Commit `80eb0572d` — substituição de `Set-Acl` por `icacls` | Corrige a causa diagnosticada, preservando as ACEs de controle total somente para SYSTEM, LocalService, Administradores e usuário instalador. O runner ainda precisa validar essa correção. |
 
 Os resultados de baseline mais amplos não foram repetidos; continuam disponíveis nos relatórios das Missões 02, 02.2 e 02.3. As duas falhas residuais antigas estão classificadas como ambientais, com evidências de runner e DNS nos documentos existentes.
 
@@ -44,7 +45,7 @@ Os resultados de baseline mais amplos não foram repetidos; continuam disponíve
 
 1. Implementar o arquivo de mensagens apagadas/editadas somente com consentimento verificável de participantes. Faltam escopo por sessão e conversa, histórico separado, retenção, revogação/expurgo, mídia autorizada e apresentação cronológica no thread. A limpeza padrão de mensagens revogadas permanece ativa e não deve ser enfraquecida.
 2. Traduzir integralmente o Swagger e oferecer pt-BR/inglês para interface e prosa, preservando os identificadores e a estrutura do contrato.
-3. Diagnosticar por que a etapa automática do Inno Setup não registrou o serviço no run `49197116253`; concluir o run `49199323297` com logs, corrigir a instalação e só então aprovar os smoke tests de API/dashboard/Swagger e desinstalação.
+3. Validar o commit `80eb0572d` em Actions. O run `49200021070` localizou e registrou a falha em `Set-Acl`; o run seguinte precisa passar instalação, serviço, API/dashboard/Swagger e desinstalação antes de disponibilizar qualquer instalador.
 4. Executar a regressão final aplicável, revisar a interface em uma sessão Windows interativa e gerar os relatórios de operação/atualização/hash apenas depois de obter artefato válido.
 5. Homologação real com participantes não foi realizada; nenhuma conta real foi conectada nesta tarefa. Não declarar concluídos QR, múltiplas sessões com engines reais ou consentimento de participantes com base nos testes sintéticos.
 
