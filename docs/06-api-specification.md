@@ -1431,21 +1431,21 @@ Get persisted message history for a session from the local DB (paginated, filter
 
 **Query parameters**
 
-| Name        | Type    | Required | Default   | Description                                                                                                                                                                                                                             |
-| ----------- | ------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| chatId      | string  | No       | —         | Filter by chat ID. Matched across `@c.us` / `@s.whatsapp.net` dialects via the lid-mapping table. Required for a key restricted to selected chats.                                                                                      |
-| from        | string  | No       | —         | Filter by sender; matches `from` or a group message's `author`. A phone also matches any lid that resolves to it.                                                                                                                       |
-| limit       | integer | No       | 50        | Clamped to `[1,100]`; a non-finite value falls back to 50.                                                                                                                                                                              |
-| offset      | integer | No       | 0         | Clamped to `>=0` and capped at `9007199254740991`, which returns an empty page; a non-finite value falls back to 0.                                                                                                                     |
-| after       | string  | No       | —         | Keyset cursor: the `id` of the last message of the previous page. Anchors the window to a row rather than a count, so a message arriving mid-walk cannot shift it. Takes precedence over `offset`. Unknown in this session gives `400`. |
-| inlineMedia | boolean | No       | true      | Set `false` (or `0`) to omit every inline media payload, leaving each row's `{ omitted, sizeBytes }` marker and the media endpoint. The budget below is per response, so a paged walk pulls it afresh on every page.                    |
-| includeAuthorizedHistory | boolean | No | false | Set `true` to attach unexpired edit/deletion snapshots for this exact chat while participant consent is active. Storage paths and media bytes are never included. |
-| messageId   | string  | No       | (none)    | Exact WhatsApp message reference within the session and optional chat filter.                                                                                                                                                           |
-| since       | number  | No       | (none)    | Inclusive lower message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
-| until       | number  | No       | (none)    | Exclusive upper message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
-| direction   | string  | No       | (none)    | `incoming` or `outgoing`.                                                                                                                                                                                                               |
-| type        | string  | No       | (none)    | Exact stored type token, such as `text`, `image` or `voice`; no search text required.                                                                                                                                                   |
-| orderBy     | string  | No       | createdAt | Newest first by ingestion time (`createdAt`) or message time (`timestamp`).                                                                                                                                                             |
+| Name                     | Type    | Required | Default   | Description                                                                                                                                                                                                                             |
+| ------------------------ | ------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| chatId                   | string  | No       | —         | Filter by chat ID. Matched across `@c.us` / `@s.whatsapp.net` dialects via the lid-mapping table. Required for a key restricted to selected chats.                                                                                      |
+| from                     | string  | No       | —         | Filter by sender; matches `from` or a group message's `author`. A phone also matches any lid that resolves to it.                                                                                                                       |
+| limit                    | integer | No       | 50        | Clamped to `[1,100]`; a non-finite value falls back to 50.                                                                                                                                                                              |
+| offset                   | integer | No       | 0         | Clamped to `>=0` and capped at `9007199254740991`, which returns an empty page; a non-finite value falls back to 0.                                                                                                                     |
+| after                    | string  | No       | —         | Keyset cursor: the `id` of the last message of the previous page. Anchors the window to a row rather than a count, so a message arriving mid-walk cannot shift it. Takes precedence over `offset`. Unknown in this session gives `400`. |
+| inlineMedia              | boolean | No       | true      | Set `false` (or `0`) to omit every inline media payload, leaving each row's `{ omitted, sizeBytes }` marker and the media endpoint. The budget below is per response, so a paged walk pulls it afresh on every page.                    |
+| includeAuthorizedHistory | boolean | No       | false     | Set `true` to attach unexpired edit/deletion snapshots for this exact chat while participant consent is active. Storage paths and media bytes are never included.                                                                       |
+| messageId                | string  | No       | (none)    | Exact WhatsApp message reference within the session and optional chat filter.                                                                                                                                                           |
+| since                    | number  | No       | (none)    | Inclusive lower message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
+| until                    | number  | No       | (none)    | Exclusive upper message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
+| direction                | string  | No       | (none)    | `incoming` or `outgoing`.                                                                                                                                                                                                               |
+| type                     | string  | No       | (none)    | Exact stored type token, such as `text`, `image` or `voice`; no search text required.                                                                                                                                                   |
+| orderBy                  | string  | No       | createdAt | Newest first by ingestion time (`createdAt`) or message time (`timestamp`).                                                                                                                                                             |
 
 Time bounds accept decimal or scientific notation from 0 to 9007199254740991 milliseconds. Blank, malformed, non-finite, unsafe or reversed bounds return `400`. They compare against stored whole-second message times, with `since` inclusive and `until` exclusive. `orderBy=timestamp` uses the message UUID as its tie-breaker and excludes unknown message times. Without these options, ingestion-time ordering and existing stored rows are preserved.
 
@@ -1515,8 +1515,16 @@ The dashboard stores an operator attestation: OpenWA does not verify the identit
 {
   "chatId": "15550001111@c.us",
   "participants": [
-    { "participantId": "15550001111@c.us", "consentedAt": "2026-12-01T12:00:00Z", "evidence": "signed consent record held locally" },
-    { "participantId": "15550002222@c.us", "consentedAt": "2026-12-01T12:05:00Z", "evidence": "signed consent record held locally" }
+    {
+      "participantId": "15550001111@c.us",
+      "consentedAt": "2026-12-01T12:00:00Z",
+      "evidence": "signed consent record held locally"
+    },
+    {
+      "participantId": "15550002222@c.us",
+      "consentedAt": "2026-12-01T12:05:00Z",
+      "evidence": "signed consent record held locally"
+    }
   ],
   "retentionDays": 30
 }

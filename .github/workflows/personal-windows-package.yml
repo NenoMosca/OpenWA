@@ -123,16 +123,26 @@ jobs:
           # common Start Menu rather than this runner account's roaming Programs directory.
           $programGroup = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'OpenWA Personal'
           $shell = New-Object -ComObject WScript.Shell
-          foreach ($shortcutName in @('OpenWA Personal.lnk', 'Painel OpenWA Personal.lnk', 'Documentação Swagger.lnk')) {
-            $shortcutPath = Join-Path $programGroup $shortcutName
-            if (-not (Test-Path $shortcutPath)) { throw "Start Menu shortcut is missing: $shortcutPath" }
-          }
-          $appShortcut = $shell.CreateShortcut((Join-Path $programGroup 'OpenWA Personal.lnk'))
+          $appShortcutPath = Join-Path $programGroup 'OpenWA Personal.lnk'
+          if (-not (Test-Path $appShortcutPath)) { throw "Start Menu application shortcut is missing: $appShortcutPath" }
+          $appShortcut = $shell.CreateShortcut($appShortcutPath)
           if ($appShortcut.TargetPath -ne $desktopApp) { throw 'The Start Menu application shortcut has an unexpected target.' }
-          $dashboardShortcut = $shell.CreateShortcut((Join-Path $programGroup 'Painel OpenWA Personal.lnk'))
-          if ($dashboardShortcut.TargetPath -ne 'http://127.0.0.1:2785/') { throw 'The dashboard shortcut target is incorrect.' }
-          $swaggerShortcut = $shell.CreateShortcut((Join-Path $programGroup 'Documentação Swagger.lnk'))
-          if ($swaggerShortcut.TargetPath -ne 'http://127.0.0.1:2785/api/docs') { throw 'The Swagger shortcut target is incorrect.' }
+          foreach ($webShortcut in @(
+            @{ Name = 'Painel OpenWA Personal'; Target = 'http://127.0.0.1:2785/' },
+            @{ Name = 'Documentação Swagger'; Target = 'http://127.0.0.1:2785/api/docs' }
+          )) {
+            $webShortcutPath = Join-Path $programGroup "$($webShortcut.Name).lnk"
+            if (Test-Path $webShortcutPath) {
+              $target = $shell.CreateShortcut($webShortcutPath).TargetPath
+            } else {
+              # Inno Setup emits InternetShortcut (.url) files for direct HTTP targets.
+              $webShortcutPath = Join-Path $programGroup "$($webShortcut.Name).url"
+              if (-not (Test-Path $webShortcutPath)) { throw "Start Menu web shortcut is missing: $webShortcutPath" }
+              $urlLine = Get-Content $webShortcutPath | Where-Object { $_ -like 'URL=*' } | Select-Object -First 1
+              $target = if ($urlLine) { $urlLine.Substring(4) } else { '' }
+            }
+            if ($target -ne $webShortcut.Target) { throw "Start Menu shortcut target is incorrect: $($webShortcut.Name)" }
+          }
           $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenWA Personal.lnk'
           if (-not (Test-Path $desktopShortcut)) { throw 'The default desktop shortcut was not created.' }
           $tray = Start-Process -FilePath $desktopApp -PassThru

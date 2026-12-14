@@ -8,26 +8,26 @@ O audit do lockfile raiz de referência (commit `d115b603b`) encontrou 27 entrad
 
 ## Advisories avaliados individualmente
 
-| Advisory e risco | Correção aplicada | Estado final |
-| --- | --- | --- |
-| GHSA-rmxm-3fg6-px4f — dupla decodificação de caminho em `@hono/node-server` | Override compatível para `@hono/node-server` 2.1.12 | Corrigido; sem código de servidor modificado |
-| GHSA-jpvv-r467-5p4w — barra invertida contorna controles de caminho no proxy | Mesmo upgrade para 2.1.12 | Corrigido |
-| GHSA-qv5m-9pm6-hqp3 — `ECONNRESET` durante upgrade WebSocket pode encerrar o processo | Mesmo upgrade para 2.1.12 | Corrigido |
-| GHSA-4m76-xfj5-7975 — `mount()` encaminha caminho fora do escopo de middleware | Override do Hono para 4.13.27 | Corrigido |
-| GHSA-h7mg-cq63-vhpq — RegExpRouter não aplica middleware wildcard em certos caminhos codificados | Mesmo upgrade para 4.13.27 | Corrigido |
-| GHSA-46wx-v44x-9hh2 — `csrf()` omite `text/ping` | Mesmo upgrade para 4.13.27 | Corrigido |
-| GHSA-4h7h-rv7c-7m2v — validador de formulário aceita multipart com parâmetros extras | Mesmo upgrade para 4.13.27 | Corrigido |
-| GHSA-3gg2-335m-rxc6 — helper `css` não escapa um fechamento de tag dividido | Mesmo upgrade para 4.13.27 | Corrigido |
-| GHSA-3g3m-2fjr-6pw4 — cancelamento AbortSignal pode não interromper caminhada de arquivos | Override de `glob` para 15.0.3 | Corrigido |
-| GHSA-qxr8-q827-836c — padrão `ignore` não aplica limite de expansão de chaves | Mesmo upgrade para 15.0.3 | Corrigido |
-| GHSA-c6wh-w8c3-cv3g — padrão absoluto `ignore` pode não ser aplicado com braces no caminho | Mesmo upgrade para 15.0.3 | Corrigido |
-| GHSA-g3hv-75wg-m249 — amplificação de `globparts` pode causar DoS em `minimatch` | Overrides dos ramos v9/v10/v11 para 11.0.13 | Corrigido |
-| GHSA-c859-jr93-m5j4 — `minimatch.escape()` não corresponde literalmente em alguns casos | Mesmo upgrade para 11.0.13 | Corrigido |
-| GHSA-3924-r96c-gp9w — chave de protótipo contorna ponderação de cache | Mesmo upgrade para 11.0.13 | Corrigido |
-| GHSA-vr58-973w-rrxh — recursão não limitada em `Any.fromObject` | Override para protobufjs 7.6.6 | Corrigido; protocolo OpenWA não mudou |
-| GHSA-85hq-9rm8-3w8q — protobuf malformado atravessa limites de campos/mensagens | Mesmo upgrade para 7.6.6 | Corrigido |
-| GHSA-6jpm-p5cq-9q44 — Terser pode incluir `sourcesContent` de sourcemap | Override para Terser 5.51.4 | Corrigido |
-| GHSA-3924-r96c-gp9w — mesma falha de cache em `minimatch` no lockfile independente do dashboard | Override `minimatch@11` para 11.0.13 no dashboard | Corrigido; audit independente do dashboard sem advisories |
+| Advisory e risco                                                                                 | Correção aplicada                                   | Estado final                                              |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------- |
+| GHSA-rmxm-3fg6-px4f — dupla decodificação de caminho em `@hono/node-server`                      | Override compatível para `@hono/node-server` 2.1.12 | Corrigido; sem código de servidor modificado              |
+| GHSA-jpvv-r467-5p4w — barra invertida contorna controles de caminho no proxy                     | Mesmo upgrade para 2.1.12                           | Corrigido                                                 |
+| GHSA-qv5m-9pm6-hqp3 — `ECONNRESET` durante upgrade WebSocket pode encerrar o processo            | Mesmo upgrade para 2.1.12                           | Corrigido                                                 |
+| GHSA-4m76-xfj5-7975 — `mount()` encaminha caminho fora do escopo de middleware                   | Override do Hono para 4.13.27                       | Corrigido                                                 |
+| GHSA-h7mg-cq63-vhpq — RegExpRouter não aplica middleware wildcard em certos caminhos codificados | Mesmo upgrade para 4.13.27                          | Corrigido                                                 |
+| GHSA-46wx-v44x-9hh2 — `csrf()` omite `text/ping`                                                 | Mesmo upgrade para 4.13.27                          | Corrigido                                                 |
+| GHSA-4h7h-rv7c-7m2v — validador de formulário aceita multipart com parâmetros extras             | Mesmo upgrade para 4.13.27                          | Corrigido                                                 |
+| GHSA-3gg2-335m-rxc6 — helper `css` não escapa um fechamento de tag dividido                      | Mesmo upgrade para 4.13.27                          | Corrigido                                                 |
+| GHSA-3g3m-2fjr-6pw4 — cancelamento AbortSignal pode não interromper caminhada de arquivos        | Override de `glob` para 15.0.3                      | Corrigido                                                 |
+| GHSA-qxr8-q827-836c — padrão `ignore` não aplica limite de expansão de chaves                    | Mesmo upgrade para 15.0.3                           | Corrigido                                                 |
+| GHSA-c6wh-w8c3-cv3g — padrão absoluto `ignore` pode não ser aplicado com braces no caminho       | Mesmo upgrade para 15.0.3                           | Corrigido                                                 |
+| GHSA-g3hv-75wg-m249 — amplificação de `globparts` pode causar DoS em `minimatch`                 | Overrides dos ramos v9/v10/v11 para 11.0.13         | Corrigido                                                 |
+| GHSA-c859-jr93-m5j4 — `minimatch.escape()` não corresponde literalmente em alguns casos          | Mesmo upgrade para 11.0.13                          | Corrigido                                                 |
+| GHSA-3924-r96c-gp9w — chave de protótipo contorna ponderação de cache                            | Mesmo upgrade para 11.0.13                          | Corrigido                                                 |
+| GHSA-vr58-973w-rrxh — recursão não limitada em `Any.fromObject`                                  | Override para protobufjs 7.6.6                      | Corrigido; protocolo OpenWA não mudou                     |
+| GHSA-85hq-9rm8-3w8q — protobuf malformado atravessa limites de campos/mensagens                  | Mesmo upgrade para 7.6.6                            | Corrigido                                                 |
+| GHSA-6jpm-p5cq-9q44 — Terser pode incluir `sourcesContent` de sourcemap                          | Override para Terser 5.51.4                         | Corrigido                                                 |
+| GHSA-3924-r96c-gp9w — mesma falha de cache em `minimatch` no lockfile independente do dashboard  | Override `minimatch@11` para 11.0.13 no dashboard   | Corrigido; audit independente do dashboard sem advisories |
 
 O `jest` foi fixado em 30.4.2 por estabilidade. O override seguro de `glob@15` tornou incompatível a implementação callback de `test-exclude@6`; CI mostrou `TypeError` durante a coleta de suítes. O override foi atualizado para `test-exclude@7.0.1`, que usa a API assíncrona de `glob`; `npm ci` seguido de Jest com cobertura dirigida carregou as suítes, e `npm audit` continua em zero. A regressão completa permanece pendente do próximo CI. A auditoria transitiva também apontava Nest CLI e `whatsapp-web.js` pela cadeia vulnerável de `glob`/`minimatch`; os overrides atualizam essas cadeias sem rebaixar as dependências de execução.
 

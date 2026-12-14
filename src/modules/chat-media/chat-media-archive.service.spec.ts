@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 
 import { StorageService } from '../../common/storage/storage.service';
 import { Message, MessageDirection, MessageStatus } from '../message/entities/message.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { ChatMediaArchiveService, CHAT_MEDIA_PREFIX } from './chat-media-archive.service';
 import { MessageMutationProjector } from '../session/message-mutation-projector';
 import { KeyedMutationQueue } from '../../common/utils/keyed-mutation-queue';
@@ -28,6 +29,7 @@ describe('ChatMediaArchiveService', () => {
   let baseDir: string;
   let ds: DataSource;
   let repository: Repository<Message>;
+  let snapshotRepository: Repository<AuthorizedMessageSnapshot>;
   let storageService: StorageService;
 
   /** Build a service whose archive flag / caps / TTL are set per-test. */
@@ -38,9 +40,15 @@ describe('ChatMediaArchiveService', () => {
   };
 
   const build = (overrides: Record<string, unknown> = {}): ChatMediaArchiveService =>
-    new ChatMediaArchiveService(repository, storageService, fakeConfigService(overrides), {
-      ...fakeArchiveConsent,
-    } as never);
+    new ChatMediaArchiveService(
+      repository,
+      storageService,
+      fakeConfigService(overrides),
+      {
+        ...fakeArchiveConsent,
+      } as never,
+      snapshotRepository,
+    );
 
   const enabled = (overrides: Record<string, unknown> = {}): ChatMediaArchiveService =>
     build({ 'chatMedia.archiveEnabled': true, ...overrides });
@@ -67,9 +75,15 @@ describe('ChatMediaArchiveService', () => {
 
   beforeAll(async () => {
     baseDir = fs.mkdtempSync(path.join(os.tmpdir(), 'owa-chat-media-'));
-    ds = new DataSource({ type: 'better-sqlite3', database: ':memory:', entities: [Message], synchronize: true });
+    ds = new DataSource({
+      type: 'better-sqlite3',
+      database: ':memory:',
+      entities: [Message, AuthorizedMessageSnapshot],
+      synchronize: true,
+    });
     await ds.initialize();
     repository = ds.getRepository(Message);
+    snapshotRepository = ds.getRepository(AuthorizedMessageSnapshot);
     storageService = new StorageService(
       fakeConfigService({ 'storage.type': 'local', 'storage.localPath': path.join(baseDir, 'media') }),
     );
@@ -83,6 +97,7 @@ describe('ChatMediaArchiveService', () => {
   afterEach(async () => {
     jest.restoreAllMocks();
     await repository.clear();
+    await snapshotRepository.clear();
     for await (const file of storageService.iterateFiles('')) await storageService.deleteFile(file);
   });
 
@@ -667,6 +682,31 @@ describe('ChatMediaArchiveService', () => {
       expect((await repository.findOneByOrFail({ id: row.id })).mediaPath).toBeTruthy();
     });
 
+    it('keeps an expired current-media file while a live authorized snapshot still references it', async () => {
+      const row = await saveRow({ mimetype: 'image/png', data: PNG.toString('base64') });
+      const key = await enabled().archive(row);
+      await backdate(row.id, 10);
+      await snapshotRepository.save(
+        snapshotRepository.create({
+          sessionId: row.sessionId,
+          chatId: row.chatId,
+          waMessageId: row.waMessageId,
+          version: 1,
+          kind: 'edit',
+          body: 'previous text',
+          messageType: row.type,
+          mediaPath: key,
+          mediaMimetype: 'image/png',
+          metadata: null,
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        }),
+      );
+
+      expect(await enabled({ 'chatMedia.ttlDays': 7 }).purgeExpired(Date.now())).toBe(0);
+      expect((await repository.findOneByOrFail({ id: row.id })).mediaPath).toBe(key);
+      await expect(storageService.getFile(key!)).resolves.toEqual(PNG);
+    });
+
     it('keeps the columns when the file delete fails, so the next sweep retries', async () => {
       const row = await saveRow({ mimetype: 'image/png', data: PNG.toString('base64') });
       await enabled().archive(row);
@@ -678,6 +718,21 @@ describe('ChatMediaArchiveService', () => {
       // Clearing the columns here would strand the file until the orphan sweep's grace window.
       expect((await repository.findOneByOrFail({ id: row.id })).mediaPath).toBeTruthy();
       del.mockRestore();
+    });
+
+    it('keeps the row when dropping its archived marker loses every compare-and-set attempt', async () => {
+      const row = await saveRow(
+        { mimetype: 'image/png', omitted: true, sizeBytes: PNG.length, archived: true },
+        { mediaPath: `${CHAT_MEDIA_PREFIX}sess-1/retry-marker.png`, mediaMimetype: 'image/png' },
+      );
+      await storageService.putFile(row.mediaPath!, PNG);
+      await backdate(row.id, 10);
+      jest.spyOn(repository, 'update').mockResolvedValue({ affected: 0, raw: [], generatedMaps: [] });
+
+      const service = enabled({ 'chatMedia.ttlDays': 7, 'chatMedia.inlineMode': 'archive' });
+      await expect(service.purgeExpired(Date.now())).resolves.toBe(0);
+      expect(await repository.findOneByOrFail({ id: row.id })).toMatchObject({ mediaPath: row.mediaPath });
+      await expect(storageService.getFile(row.mediaPath!)).rejects.toThrow();
     });
   });
 
@@ -699,6 +754,51 @@ describe('ChatMediaArchiveService', () => {
         await backdate(row.id, 10);
       }
     }
+
+    it('continues past a full batch retained by authorized snapshots and past a full unexpired batch', async () => {
+      const now = Date.now();
+      const rows = Array.from({ length: 500 }, (_, i) => ({
+        sessionId: 'sess-1',
+        chatId: '628111@c.us',
+        waMessageId: `retained-${i}`,
+        from: '628111@c.us',
+        to: 'me@c.us',
+        body: '',
+        type: 'image',
+        direction: MessageDirection.INCOMING,
+        status: MessageStatus.SENT,
+        timestamp: 1,
+        mediaPath: `${CHAT_MEDIA_PREFIX}retained/${i}.png`,
+        mediaMimetype: 'image/png',
+      }));
+      await repository.insert(rows);
+      const archivedRows = await repository.find({ select: { id: true, waMessageId: true, mediaPath: true } });
+      await snapshotRepository.insert(
+        archivedRows.map((row, i) => ({
+          sessionId: 'sess-1',
+          chatId: '628111@c.us',
+          waMessageId: row.waMessageId,
+          version: 1,
+          kind: 'edit' as const,
+          body: 'previous',
+          messageType: 'image',
+          mediaPath: row.mediaPath,
+          mediaMimetype: 'image/png',
+          metadata: null,
+          expiresAt: new Date(now + 24 * 60 * 60 * 1000 + i),
+        })),
+      );
+      await repository.query('UPDATE messages SET createdAt = ?', [
+        new Date(now - 10 * 24 * 60 * 60 * 1000).toISOString(),
+      ]);
+      expect(await enabled({ 'chatMedia.ttlDays': 7 }).purgeExpired(now)).toBe(0);
+      expect(await repository.count({ where: { mediaPath: Not(IsNull()) } })).toBe(500);
+
+      await repository.clear();
+      await snapshotRepository.clear();
+      await repository.insert(rows.map(row => ({ ...row, waMessageId: `fresh-${row.waMessageId}` })));
+      expect(await enabled({ 'chatMedia.ttlDays': 7 }).purgeExpired(now)).toBe(0);
+    }, 30_000);
 
     // Explicit timeout: this is the one case in the file that seeds four figures of rows and drives
     // them through real SQLite and a real temp filesystem, so it is genuinely slow rather than
@@ -1454,6 +1554,40 @@ describe('ChatMediaArchiveService', () => {
       // Active batch completed and remaining parked callers returned null cleanly on closed limiter.
       expect(results.filter(r => r === null).length).toBeGreaterThanOrEqual(4);
       putSpy.mockRestore();
+    });
+
+    it('deletes the unpublished file if shutdown begins during stored-media verification', async () => {
+      const row = await saveRow({ mimetype: 'image/png', data: PNG.toString('base64') });
+      const svc = enabled({ 'chatMedia.inlineMode': 'archive' });
+      let enter!: () => void;
+      let release!: () => void;
+      const entered = new Promise<void>(resolve => (enter = resolve));
+      const gate = new Promise<void>(resolve => (release = resolve));
+      jest.spyOn(storageService, 'openFile').mockImplementation(() =>
+        Promise.resolve({
+          size: PNG.length,
+          stream: Readable.from(
+            (async function* () {
+              enter();
+              await gate;
+              yield PNG;
+            })(),
+          ),
+        }),
+      );
+      const del = jest.spyOn(storageService, 'deleteFile');
+      try {
+        const pending = svc.archive(row);
+        await entered;
+        const shutdown = svc.onModuleDestroy();
+        release();
+        await expect(pending).resolves.toBeNull();
+        await shutdown;
+        expect(del).toHaveBeenCalledTimes(1);
+        expect(await repository.findOneByOrFail({ id: row.id })).toMatchObject({ mediaPath: null });
+      } finally {
+        jest.restoreAllMocks();
+      }
     });
 
     it('uses Postgres jsonb md5 CAS clauses and verifies readback via getFile fallback or rejects mismatches', async () => {

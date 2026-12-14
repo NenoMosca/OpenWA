@@ -31,14 +31,14 @@ O comportamento de segurança continua fail-closed: lookup que falha não permit
 
 ## Resultados direcionados
 
-| Comando | Resultado |
-|---|---|
-| `docker run --rm --init ... npx jest --runInBand src/modules/media/ffmpeg-run.spec.ts` | 18/18 pass |
+| Comando                                                                                                    | Resultado                                    |
+| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| `docker run --rm --init ... npx jest --runInBand src/modules/media/ffmpeg-run.spec.ts`                     | 18/18 pass                                   |
 | `docker run --rm --init ... npx jest --runInBand src/modules/status/status-post-media-url-refusal.spec.ts` | 8/10 pass; dois casos redirect excederam 5 s |
-| DNS lookup default para `example.invalid` | ENOTFOUND, 26 ms |
-| DNS lookup `{all:true}` para `example.invalid` | ENOTFOUND, 5.018 s |
-| `gh pr checks 1` | Sem checks disponíveis |
-| Actions permissions API | 403, integração sem escopo para Actions |
+| DNS lookup default para `example.invalid`                                                                  | ENOTFOUND, 26 ms                             |
+| DNS lookup `{all:true}` para `example.invalid`                                                             | ENOTFOUND, 5.018 s                           |
+| `gh pr checks 1`                                                                                           | Sem checks disponíveis                       |
+| Actions permissions API                                                                                    | 403, integração sem escopo para Actions      |
 
 ## Classificação e transição
 

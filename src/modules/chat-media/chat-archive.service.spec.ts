@@ -67,6 +67,44 @@ describe('ChatArchiveService exact scope and retention', () => {
     expect(await snapshots.count()).toBe(0);
   });
 
+  it('rejects blank or wildcard chat IDs, too few approvals, invalid dates and retention outside the cap', async () => {
+    await expect(service.setConsent('s1', { ...allowed, chatId: '   ' })).rejects.toThrow(/chat ID/);
+    await expect(service.setConsent('s1', { ...allowed, chatId: 'all@c.us*' })).rejects.toThrow(/wildcards/);
+    await expect(service.setConsent('s1', { ...allowed, participants: [allowed.participants[0]] })).rejects.toThrow(
+      /At least two/,
+    );
+    await expect(
+      service.setConsent('s1', {
+        ...allowed,
+        participants: allowed.participants.map(item => ({ ...item, consentedAt: 'not-a-date' })),
+      }),
+    ).rejects.toThrow(/timestamps/);
+    await expect(service.setConsent('s1', { ...allowed, retentionDays: 0 })).rejects.toThrow(/Retention/);
+    await expect(service.setConsent('s1', { ...allowed, retentionDays: 366 })).rejects.toThrow(/Retention/);
+    expect(await consent.count()).toBe(0);
+  });
+
+  it('updates the existing consent record, supplies the default retention and returns zero when nothing can be revoked', async () => {
+    expect(await service.revokeConsent('s1', allowed.chatId)).toBe(0);
+    const first = await service.setConsent('s1', allowed);
+    const updated = await service.setConsent('s1', { ...allowed, participants: allowed.participants });
+    expect(updated.id).toBe(first.id);
+    expect(updated.retentionDays).toBe(30);
+    expect(await consent.count()).toBe(1);
+  });
+
+  it('runs and stops its guarded retention schedule, including a rejected purge', async () => {
+    const purge = jest.spyOn(service, 'purgeExpired').mockRejectedValue(new Error('synthetic storage failure'));
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    service.onModuleInit();
+    await new Promise<void>(resolve => setImmediate(resolve));
+    service.onModuleDestroy();
+    service.onModuleDestroy();
+
+    expect(purge).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('Authorized archive retention purge failed'));
+  });
+
   it('records only explicitly authorized text versions and excludes media payloads', async () => {
     await service.setConsent('s1', allowed);
     const archived = await service.archivePrevious(await row(), 'edit');
@@ -82,6 +120,18 @@ describe('ChatArchiveService exact scope and retention', () => {
     expect(archived?.metadata).toEqual({ edited: true });
     expect(archived?.expiresAt.getTime()).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
     expect(await service.history('s1', allowed.chatId, ['m1'])).toHaveLength(1);
+  });
+
+  it('refuses invalid or revoked source rows and returns no history for empty or unauthorized scopes', async () => {
+    const source = await row();
+    expect(await service.archivePrevious({ ...source, sessionId: '' }, 'edit')).toBeNull();
+    expect(await service.archivePrevious({ ...source, chatId: '' }, 'edit')).toBeNull();
+    expect(await service.archivePrevious({ ...source, waMessageId: '' }, 'edit')).toBeNull();
+    expect(await service.archivePrevious({ ...source, type: 'revoked' }, 'edit')).toBeNull();
+    expect(await service.history('s1', allowed.chatId, [])).toEqual([]);
+    expect(await service.history('s1', allowed.chatId, ['m1'])).toEqual([]);
+    expect(await service.withActiveConsent('s1', allowed.chatId, () => Promise.resolve('must not run'))).toBeNull();
+    expect(await service.retentionDays('s1', allowed.chatId)).toBeNull();
   });
 
   it('keeps only an already archived media path with the snapshot and serves it only under active consent', async () => {
@@ -104,6 +154,19 @@ describe('ChatArchiveService exact scope and retention', () => {
 
     await service.revokeConsent('s1', allowed.chatId);
     await expect(service.archivedMedia('s1', [allowed.chatId], 'm1')).resolves.toBeNull();
+  });
+
+  it('versions repeated edits and serves only snapshots with both a path and MIME type', async () => {
+    await service.setConsent('s1', allowed);
+    const message = await row();
+    const first = await service.archivePrevious(message, 'edit');
+    const second = await service.archivePrevious({ ...message, body: 'second version' }, 'edit');
+    expect(first?.version).toBe(1);
+    expect(second).toMatchObject({ version: 2, body: 'second version' });
+    expect(await service.withActiveConsent('s1', allowed.chatId, () => Promise.resolve('authorized'))).toBe(
+      'authorized',
+    );
+    expect(await service.archivedMedia('s1', [allowed.chatId, allowed.chatId], 'm1')).toBeNull();
   });
 
   it('deletes snapshot-owned media immediately when consent is revoked', async () => {
@@ -175,6 +238,21 @@ describe('ChatArchiveService exact scope and retention', () => {
       mediaPath: 'legacy-media/external.png',
       mediaMimetype: 'image/png',
     });
+  });
+
+  it('continues revocation when owned media deletion and pointer unlink both fail', async () => {
+    const deleteFile = jest.fn().mockRejectedValue(new Error('synthetic store failure'));
+    service = new ChatArchiveService(consent, snapshots, messages, { deleteFile } as unknown as StorageService);
+    await service.setConsent('s1', allowed);
+    const message = await row();
+    const ownedPath = 'chat-media/s1/revoked.png';
+    await messages.update({ id: message.id }, { mediaPath: ownedPath, mediaMimetype: 'image/png' });
+    await service.archivePrevious({ ...message, mediaPath: ownedPath, mediaMimetype: 'image/png' }, 'revoke');
+    jest.spyOn(messages, 'update').mockRejectedValue(new Error('synthetic database failure'));
+
+    await expect(service.revokeConsent('s1', allowed.chatId)).resolves.toBe(1);
+    expect(deleteFile).toHaveBeenCalledWith(ownedPath);
+    expect(await service.isAuthorized('s1', allowed.chatId)).toBe(false);
   });
 
   it('purges snapshots past their finite expiry', async () => {
