@@ -1,4 +1,6 @@
-# OpenWA Personal — Handoff para a Missão 03
+# OpenWA Personal — registro de transição da auditoria
+
+> **Nota de continuidade (Missão Final):** este documento e as evidências das Missões 02.2/02.3 foram preservados e incorporados à entrega final. A Missão 02.3 não continua como tarefa independente. Use `STATUS_MISSAO_FINAL.md` como checklist ativo; não iniciar a implementação a partir deste handoff antigo sem considerar o escopo consolidado da Missão Final.
 
 ## Objetivo
 

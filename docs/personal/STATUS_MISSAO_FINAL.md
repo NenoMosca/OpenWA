@@ -13,17 +13,20 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [x] Validação da camada Node: ESLint direcionado e TypeScript sem emissão passaram; 6 testes de shutdown/bind/pipe passaram.
 - [x] Catálogo pt-BR contém as 1.245 chaves da interface; `npm run i18n:check` aprovou todos os 14 catálogos.
 - [x] Criado o primeiro pacote-fonte Windows: serviço com recuperação, bandeja, bind de loopback, ACL local e instalador Inno Setup com retenção de dados no uninstall.
-- [x] Adicionado workflow Windows x64 para compilar, iniciar serviço isolado e testar API/dashboard/Swagger sem conectar WhatsApp; o runner ainda precisa confirmar o build.
+- [x] Adicionado workflow Windows x64 para compilar, instalar, iniciar serviço isolado, testar API/dashboard/Swagger, atualizar e desinstalar com dados sintéticos sem conectar WhatsApp.
 - [x] Criado [guia de instalação Windows](INSTALACAO_WINDOWS.md) com limites atuais explicitados.
+- [x] Implementado na bandeja o fluxo de backup/restauração criptografado e um teste sintético de cifra, restauração, senha incorreta e caminho ZIP malicioso. O código está commitado em `3e25825e0`; a validação Windows desse commit está em andamento e ainda não é aprovação.
+- [x] Registrados controles e pendências em [relatório de segurança](SEGURANCA_MISSAO_FINAL.md).
 - [x] Preservado o comportamento de tombstone e limpeza de mensagens revogadas para todas as conversas.
-- [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat.
+- [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat. Sem esta camada, não ativar o arquivo de conteúdo de terceiros.
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.
 - [ ] Traduzir interface, descrições e mensagens do Swagger sem alterar o contrato OpenAPI.
 - [ ] Executar o workflow Windows e corrigir erros de compilação/execução; validar instalação, atalhos, serviço, controles da bandeja e desinstalação preservando/excluindo os dados conforme escolha.
-- [ ] Completar backup/restauração do banco SQLite, sessões e mídias com controle de acesso, além do acesso atual à página de infraestrutura.
+- [ ] Validar no runner Windows o backup/restauração do banco SQLite, sessões e mídias, incluindo reabertura de serviço e rollback; revisar acesso à senha e limpeza do ZIP temporário.
 - [ ] Gerar e validar o instalador/desinstalador x64 em runner Windows; disponibilizá-lo somente como artefato de Actions, sem release.
+- [ ] Traduzir interface, descrições, parâmetros e respostas do Swagger para pt-BR e inglês, mantendo a estrutura OpenAPI inalterada.
 - [ ] Executar regressão final aplicável, controles de segurança e testes sem contas reais do WhatsApp.
-- [ ] Atualizar documentação de instalação, operação, atualização, backup/restauração, segurança e hashes SHA-256.
+- [ ] Atualizar documentação de instalação, operação, atualização, backup/restauração, segurança e hashes SHA-256 após o artefato passar.
 - [ ] Atualizar o PR #1 com a entrega consolidada; não fazer merge.
 
 ## Retomada
@@ -40,5 +43,5 @@ O diagnóstico consolidado dos testes de referência está em `RELATORIO_MISSAO0
 ## Limitações operacionais já verificadas
 
 - O ambiente de trabalho atual é Linux e não tem `dotnet`, Wine nem Inno Setup instalados; portanto não valida diretamente um executável Windows.
-- O acesso à API de Actions retornou HTTP 403 durante a Missão 02.3. O fluxo hospedado Windows ainda precisa ser criado e seu resultado dependerá das permissões da integração e dos runners GitHub disponíveis.
+- Na Missão 02.3, a integração não tinha permissão para consultar Actions (HTTP 403). Na Missão Final, pushes na branch iniciaram o workflow Windows hospedado; o resultado do run `49197116253` ainda está pendente nesta atualização.
 - As falhas herdadas do runner em FFmpeg e DNS/SSRF estão classificadas em `RELATORIO_MISSAO02_3.md`; não devem ser ocultadas, ignoradas ou “corrigidas” relaxando controles.
