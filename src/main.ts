@@ -15,6 +15,7 @@ import {
   dropUnexpressibleOperations,
   exemptPublicOperations,
 } from './config/swagger.config';
+import { localizeSwaggerPortuguese } from './config/swagger-i18n';
 import {
   ignoreLostOutput,
   registerUncaughtExceptionMonitor,
@@ -332,7 +333,16 @@ async function bootstrap() {
     dropUnexpressibleOperations(document);
     exemptPublicOperations(document);
     documentErrorResponses(document);
-    SwaggerModule.setup('api/docs', app, document);
+    const languageSwitch = (target: 'pt-BR' | 'en') =>
+      `(function(){var tries=0;var timer=setInterval(function(){var top=document.querySelector('.swagger-ui .topbar');if(!top&&tries++<100)return;clearInterval(timer);if(!top)return;var link=document.createElement('a');link.href='${target === 'pt-BR' ? '/api/docs' : '/api/docs/en'}';link.textContent='${target === 'pt-BR' ? 'Português (Brasil)' : 'English'}';link.style.cssText='color:white;margin:12px 18px 12px auto;font-weight:600';link.setAttribute('aria-label','${target === 'pt-BR' ? 'Abrir documentação em português brasileiro' : 'Open the English API documentation'}');top.appendChild(link)},100)})();`;
+    SwaggerModule.setup('api/docs', app, localizeSwaggerPortuguese(document), {
+      customSiteTitle: 'OpenWA API — Português (Brasil)',
+      customJsStr: [languageSwitch('en')],
+    });
+    SwaggerModule.setup('api/docs/en', app, document, {
+      customSiteTitle: 'OpenWA API — English',
+      customJsStr: [languageSwitch('pt-BR')],
+    });
   }
 
   // Protect the Bull Board queue UI (/api/admin/queues). It is mounted by
