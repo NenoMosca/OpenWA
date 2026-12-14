@@ -43,7 +43,7 @@ export const languageOptions: Array<{ value: SupportedLanguage; label: string; c
 ];
 
 export function resolveSupportedLanguage(lang?: string): SupportedLanguage {
-  const value = lang || 'en';
+  const value = lang || 'pt-BR';
   const exact = supportedLanguages.find(supported => supported.toLowerCase() === value.toLowerCase());
   if (exact) return exact;
 
@@ -109,7 +109,7 @@ export const i18nReady = i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    fallbackLng: 'en',
+    fallbackLng: 'pt-BR',
     supportedLngs: supportedLanguages as unknown as string[],
     nonExplicitSupportedLngs: false,
     interpolation: { escapeValue: false },
