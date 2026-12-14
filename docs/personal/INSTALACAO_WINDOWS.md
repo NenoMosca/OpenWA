@@ -12,7 +12,9 @@ Este documento acompanha o instalador x64 em desenvolvimento. Até que a execuç
 
 ## Bandeja e serviço
 
-A bandeja abre o painel e o Swagger, mostra o estado do serviço, permite iniciar/parar/reiniciar, abrir configurações e logs e acessar a página de infraestrutura para armazenamento e operações existentes de exportação/importação. Sair da bandeja ou fechar o navegador não para o serviço.
+A bandeja abre o painel e o Swagger, mostra o estado do serviço, permite iniciar/parar/reiniciar, abrir configurações e logs e criar/restaurar um backup completo criptografado. O backup inclui bancos SQLite, configurações, sessões e mídias; o serviço é parado para copiar um estado consistente e retomado depois. A restauração valida caminhos e tamanho do arquivo, restaura em uma pasta temporária e volta aos dados anteriores se o serviço restaurado não ficar saudável.
+
+Para cada backup, escolha uma senha de pelo menos 12 caracteres e guarde-a separadamente. O formato usa AES-GCM em blocos com chave derivada via PBKDF2; sem a senha, o conteúdo não é recuperável. A bandeja também abre a página de infraestrutura para as configurações e operações de armazenamento existentes. Sair da bandeja ou fechar o navegador não para o serviço.
 
 O processo HTTP é vinculado a `127.0.0.1`; a chave da API continua exigida. O serviço roda como `NT AUTHORITY\LocalService`. A pasta de dados dá controle ao serviço, ao sistema, aos administradores e à conta que executou a instalação. As credenciais e sessões não são enviadas ao repositório.
 
@@ -25,6 +27,6 @@ Ao desinstalar, escolha se deseja preservar ou excluir o banco, credenciais de s
 ## Limitações conhecidas durante a implementação
 
 - O workflow Windows precisa compilar e passar os smoke tests de serviço, painel e Swagger antes que o instalador possa ser considerado homologado.
-- A tela de infraestrutura do OpenWA oferece operações de armazenamento, mas sua exportação existente não substitui um backup completo do SQLite e dos arquivos de sessão. Um fluxo completo de backup e restauração do estado pessoal continua pendente.
+- A interface automatizada da bandeja compila no runner; a interação visual com caixas de diálogo ainda precisa de uma validação manual em uma sessão Windows interativa.
 - O conteúdo arquivado com consentimento verificável por participante, sua integração cronológica ao chat e a tradução completa do Swagger ainda estão em desenvolvimento. Não habilite retenção de mensagens de terceiros com base apenas nesta camada de instalação.
 - O serviço não configura atualização automática. Baixe uma nova versão aprovada do artefato de Actions e instale sobre a anterior.

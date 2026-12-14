@@ -48,6 +48,12 @@ $desktopOut = Join-Path $payload 'desktop-build'
 dotnet publish $desktopProject -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $desktopOut
 if ($LASTEXITCODE -ne 0) { throw 'The Windows tray/service application did not compile.' }
+$selfTestDir = Join-Path $env:RUNNER_TEMP 'openwa-backup-self-test'
+& (Join-Path $desktopOut 'OpenWA.Personal.Desktop.exe') --backup-self-test $selfTestDir
+if ($LASTEXITCODE -ne 0) {
+  $details = Get-Content (Join-Path $selfTestDir 'self-test-error.txt') -Raw -ErrorAction SilentlyContinue
+  throw "The encrypted backup/restore self-test failed. $details"
+}
 Move-Item (Join-Path $desktopOut 'OpenWA.Personal.Desktop.exe') (Join-Path $payload 'OpenWA.Personal.Desktop.exe')
 Remove-Item $desktopOut -Recurse -Force
 

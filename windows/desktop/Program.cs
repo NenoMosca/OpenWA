@@ -19,6 +19,17 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length == 2 && args[0].Equals("--backup-self-test", StringComparison.OrdinalIgnoreCase))
+        {
+            try { PersonalBackup.RunSelfTest(args[1]); }
+            catch (Exception error)
+            {
+                Directory.CreateDirectory(args[1]);
+                File.WriteAllText(Path.Combine(args[1], "self-test-error.txt"), error.ToString());
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
         if (args.Contains("--service", StringComparer.OrdinalIgnoreCase))
         {
             ServiceBase.Run(new OpenWaService());
@@ -207,9 +218,11 @@ internal sealed class OpenWaTray : IDisposable
             c.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(20));
         }));
         menu.Items.Add(new ToolStripSeparator());
-        Add("Configurações", (_, _) => OpenPath(Program.StateRoot));
+        Add("Configurações", (_, _) => Open("/infrastructure"));
+        Add("Arquivos locais", (_, _) => OpenPath(Program.StateRoot));
         Add("Logs", (_, _) => OpenPath(Path.Combine(Program.DataRoot, "logs")));
-        Add("Armazenamento, backup e restauração", (_, _) => Open("/infrastructure"));
+        Add("Fazer backup criptografado...", async (_, _) => await CreateBackupAsync());
+        Add("Restaurar backup...", async (_, _) => await RestoreBackupAsync());
         Add("Copiar chave inicial de acesso", (_, _) => CopyBootstrapKey());
         menu.Items.Add(new ToolStripSeparator());
         Add("Sair da bandeja", (_, _) => { icon.Visible = false; Application.ExitThread(); });
@@ -274,6 +287,164 @@ internal sealed class OpenWaTray : IDisposable
             MessageBox.Show("Chave copiada. Cole-a na tela de acesso do painel. Guarde-a em local seguro.", "OpenWA Personal");
         }
         catch (Exception error) { MessageBox.Show(error.Message, "OpenWA Personal"); }
+    }
+
+    private async Task CreateBackupAsync()
+    {
+        using var dialog = new SaveFileDialog
+        {
+            AddExtension = true,
+            DefaultExt = "owabackup",
+            FileName = $"OpenWA-Personal-{DateTime.Now:yyyyMMdd-HHmmss}.owabackup",
+            Filter = "Backup OpenWA criptografado (*.owabackup)|*.owabackup",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+        };
+        if (dialog.ShowDialog() != DialogResult.OK) return;
+        var password = BackupPasswordDialog.Ask(null, "Criar senha para o backup");
+        if (password is null) return;
+
+        var wasRunning = false;
+        try
+        {
+            StopServiceForFileOperation(out wasRunning);
+            await Task.Run(() => PersonalBackup.CreateEncrypted(Program.DataRoot, dialog.FileName, password));
+            MessageBox.Show("Backup criado e criptografado. Guarde o arquivo e a senha em locais seguros.",
+                "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception error)
+        {
+            try { if (File.Exists(dialog.FileName)) File.Delete(dialog.FileName); } catch { }
+            MessageBox.Show("Não foi possível criar o backup.\n\n" + error.Message, "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            if (wasRunning) TryStartService();
+        }
+    }
+
+    private async Task RestoreBackupAsync()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            CheckFileExists = true,
+            Filter = "Backup OpenWA criptografado (*.owabackup)|*.owabackup",
+            Title = "Escolha o backup OpenWA que deseja restaurar",
+        };
+        if (dialog.ShowDialog() != DialogResult.OK) return;
+        if (MessageBox.Show(
+                "A restauração substitui o banco local, as sessões, as mídias e as configurações atuais. Faça um backup antes de continuar.",
+                "Restaurar OpenWA Personal", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
+            return;
+        var password = BackupPasswordDialog.Ask(null, "Digite a senha do backup");
+        if (password is null) return;
+
+        var id = Guid.NewGuid().ToString("N");
+        var staging = Path.Combine(Program.StateRoot, ".restore-stage-" + id);
+        var rollback = Path.Combine(Program.StateRoot, ".restore-previous-" + id);
+        var failed = Path.Combine(Program.StateRoot, ".restore-rejected-" + id);
+        var wasRunning = false;
+        var previousMoved = false;
+        var replacementMoved = false;
+        try
+        {
+            await Task.Run(() => PersonalBackup.RestoreEncrypted(dialog.FileName, staging, password));
+            StopServiceForFileOperation(out wasRunning);
+            if (Directory.Exists(Program.DataRoot))
+            {
+                Directory.Move(Program.DataRoot, rollback);
+                previousMoved = true;
+            }
+            Directory.Move(staging, Program.DataRoot);
+            replacementMoved = true;
+            if (wasRunning)
+            {
+                StartService();
+                if (!await WaitForLocalHealthAsync(TimeSpan.FromSeconds(90)))
+                    throw new InvalidOperationException("O serviço não ficou saudável com os dados restaurados.");
+            }
+            if (previousMoved)
+            {
+                try { Directory.Delete(rollback, true); }
+                catch (Exception cleanupError)
+                {
+                    MessageBox.Show("Os dados foram restaurados, mas a cópia de recuperação antiga ainda está em " + rollback + ".\n\n" + cleanupError.Message,
+                        "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            }
+            MessageBox.Show("Backup restaurado com sucesso.", "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception error)
+        {
+            try
+            {
+                if (wasRunning) StopServiceForFileOperation(out _);
+                if (replacementMoved && Directory.Exists(Program.DataRoot)) Directory.Move(Program.DataRoot, failed);
+                if (previousMoved && Directory.Exists(rollback)) Directory.Move(rollback, Program.DataRoot);
+                if (wasRunning) TryStartService();
+                if (Directory.Exists(failed)) Directory.Delete(failed, true);
+            }
+            catch (Exception rollbackError)
+            {
+                MessageBox.Show("Falha ao restaurar e também ao reverter automaticamente. Os dados temporários foram preservados em " +
+                    Program.StateRoot + ". Procure suporte antes de alterar as pastas.\n\n" + rollbackError.Message,
+                    "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            MessageBox.Show("Não foi possível restaurar o backup. Os dados anteriores foram mantidos quando possível.\n\n" + error.Message,
+                "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            if (Directory.Exists(staging))
+            {
+                try { Directory.Delete(staging, true); } catch { }
+            }
+        }
+    }
+
+    private static void StopServiceForFileOperation(out bool wasRunning)
+    {
+        using var service = new ServiceController(Program.ServiceName);
+        service.Refresh();
+        wasRunning = service.Status != ServiceControllerStatus.Stopped;
+        if (!wasRunning) return;
+        service.Stop();
+        service.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(25));
+    }
+
+    private static void StartService()
+    {
+        using var service = new ServiceController(Program.ServiceName);
+        service.Refresh();
+        if (service.Status != ServiceControllerStatus.Running) service.Start();
+        service.WaitForStatus(ServiceControllerStatus.Running, TimeSpan.FromSeconds(25));
+    }
+
+    private static void TryStartService()
+    {
+        try { StartService(); }
+        catch (Exception error)
+        {
+            MessageBox.Show("Os dados foram processados, mas o serviço não reiniciou. Use a bandeja para iniciar o serviço.\n\n" + error.Message,
+                "OpenWA Personal", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    private static async Task<bool> WaitForLocalHealthAsync(TimeSpan timeout)
+    {
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+        var until = DateTime.UtcNow + timeout;
+        while (DateTime.UtcNow < until)
+        {
+            try
+            {
+                using var response = await client.GetAsync("http://127.0.0.1:" + Program.Port + "/api/health/live");
+                if (response.IsSuccessStatusCode) return true;
+            }
+            catch (HttpRequestException) { }
+            catch (TaskCanceledException) { }
+            await Task.Delay(1000);
+        }
+        return false;
     }
 
     public void Dispose()

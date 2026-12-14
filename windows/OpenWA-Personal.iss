@@ -52,9 +52,22 @@ Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; Parameters: "-NoProfile
 var
   RemovePersonalData: Boolean;
 
+function HasCommandLineParam(const Param: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Param) = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
 function InitializeUninstall(): Boolean;
 begin
-  RemovePersonalData := ParamExists('/DELETEPERSONALDATA');
+  RemovePersonalData := HasCommandLineParam('/DELETEPERSONALDATA');
   if (not RemovePersonalData) and (not UninstallSilent) then
     RemovePersonalData := MsgBox(
       'Deseja excluir também o banco de dados, as sessões e as mídias locais? Escolha Não para preservá-los para uma instalação futura.',
