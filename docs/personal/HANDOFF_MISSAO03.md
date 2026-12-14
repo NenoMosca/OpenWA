@@ -5,8 +5,8 @@ Este arquivo preserva o destino e os invariantes do handoff anterior. A Missão 
 ## Estado de trabalho
 
 - Branch atual da implementação: `task/mission-final-features`, derivada de `task/mission-02-2`.
-- Commits da continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b` e `bc8ca5979`.
-- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `bc8ca5979`, mantendo `personal` como destino.
+- Commits da continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b`, `bc8ca5979` e `260b0c042`.
+- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `260b0c042`, mantendo `personal` como destino.
 - A branch local `task/mission-final-features` permanece como branch de trabalho. Nenhum merge do PR foi feito.
 - Não modificar `main`, não publicar release e não conectar contas reais do WhatsApp.
 
@@ -17,7 +17,7 @@ Este arquivo preserva o destino e os invariantes do handoff anterior. A Missão 
 - 14 catálogos do dashboard têm 1.261 chaves e passaram verificação de paridade. Os novos textos foram distribuídos nos catálogos.
 - Swagger contém rota pt-BR e inglesa com categorias/resumos localizados e preservação do schema/rotas. A tradução total de operações, parâmetros, respostas e exemplos permanece pendente.
 - `5d97839e6` usa `lzma2/ultra` para reduzir tempo de compressão do pacote.
-- `bc8ca5979` tenta resolver `sc.exe` 1639 (argumentos inválidos no PowerShell 5.1) construindo a linha de argumentos explicitamente; também substitui cópias recursivas de grandes diretórios por `robocopy /MT:16` com verificação dos códigos de saída. O Actions dessa revisão ainda precisa validar o efeito.
+- `bc8ca5979` tenta resolver `sc.exe` 1639 (argumentos inválidos no PowerShell 5.1) construindo a linha de argumentos explicitamente; também substitui cópias recursivas de grandes diretórios por `robocopy /MT:16` com verificação dos códigos de saída. `260b0c042` cita o caminho e `--service` como o valor completo de `binPath`. Os Actions dessas revisões ainda precisam validar o efeito.
 - Docs detalhados e contagens atuais estão em `RELATORIO_FINAL_MISSAO.md` e `STATUS_MISSAO_FINAL.md`.
 
 ## Evidência de teste nesta continuação
