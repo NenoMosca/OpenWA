@@ -176,6 +176,7 @@ jobs:
             } catch { Start-Sleep -Seconds 2 }
           }
           if (-not $startedAgain) { throw 'The service did not return healthy after stop/start.' }
+          if ($tray.HasExited) { throw 'The tray process exited before the in-place update scenario.' }
           $serviceProcess = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
           if (-not $serviceProcess.ProcessId) { throw 'The Windows service has no running process to test recovery.' }
           Stop-Process -Id $serviceProcess.ProcessId -Force
@@ -198,6 +199,8 @@ jobs:
             if (Test-Path $upgradeLog) { $diagnostics += "Inno Setup log:`n$(Get-Content $upgradeLog -Tail 120 | Out-String)" }
             $serviceLog = Join-Path $stateDir 'install-service.log'
             if (Test-Path $serviceLog) { $diagnostics += "Service installation transcript:`n$(Get-Content $serviceLog -Tail 80 | Out-String)" }
+            $stopLog = Join-Path $stateDir 'stop-service.log'
+            if (Test-Path $stopLog) { $diagnostics += "Service stop transcript:`n$(Get-Content $stopLog -Tail 80 | Out-String)" }
             throw ($diagnostics -join "`n")
           }
           if (-not $tray.HasExited) { throw 'In-place upgrade left the previous tray process running.' }

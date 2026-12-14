@@ -1,8 +1,17 @@
 $ErrorActionPreference = 'Stop'
+$stateRoot = Join-Path $env:ProgramData 'OpenWA Personal'
+$stopTranscript = Join-Path $stateRoot 'stop-service.log'
+if (-not (Test-Path $stateRoot)) { New-Item -Path $stateRoot -ItemType Directory -Force | Out-Null }
+Start-Transcript -Path $stopTranscript -Append | Out-Null
+try {
 $service = Get-Service -Name 'OpenWAPersonalService' -ErrorAction SilentlyContinue
 if ($service -and $service.Status -ne 'Stopped') {
+  Write-Output "Stopping Windows service; initial status: $($service.Status)."
   Stop-Service -Name $service.Name
   $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+  Write-Output 'Windows service reached Stopped.'
+} else {
+  Write-Output 'Windows service was already stopped or is not installed.'
 }
 
 # The tray UI runs from the same executable that hosts the Windows service. Stop it
@@ -11,6 +20,7 @@ $desktopPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'OpenWA.Pe
 $trayProcesses = Get-CimInstance Win32_Process -Filter "Name = 'OpenWA.Personal.Desktop.exe'" |
   Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $desktopPath }
 foreach ($trayProcess in $trayProcesses) {
+  Write-Output "Found installed executable process PID $($trayProcess.ProcessId) at '$($trayProcess.ExecutablePath)'."
   $process = Get-Process -Id $trayProcess.ProcessId -ErrorAction SilentlyContinue
   if (-not $process) { continue }
   if ($process.MainWindowHandle -ne 0) {
@@ -22,4 +32,16 @@ foreach ($trayProcess in $trayProcesses) {
   if (-not $process.HasExited) {
     throw "Não foi possível encerrar o aplicativo da bandeja antes da atualização (PID $($trayProcess.ProcessId))."
   }
+  Write-Output "Process PID $($trayProcess.ProcessId) exited."
+}
+
+$remaining = Get-CimInstance Win32_Process -Filter "Name = 'OpenWA.Personal.Desktop.exe'" |
+  Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $desktopPath }
+if ($remaining) {
+  $pids = ($remaining | ForEach-Object { $_.ProcessId }) -join ', '
+  throw "O executável OpenWA ainda está em execução após a parada do serviço e da bandeja (PIDs: $pids)."
+}
+Write-Output 'No installed OpenWA executable process remains.'
+} finally {
+  Stop-Transcript | Out-Null
 }

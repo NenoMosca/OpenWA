@@ -20,7 +20,7 @@ Consulte [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md), [RELATORIO_SEGU
 - Backup/restauração inclui as novas estruturas. Isolamento por sessão/conversa e comportamento original sem autorização têm testes dirigidos.
 - Dashboard em português brasileiro com opção inglesa; Swagger traduzido sem mudar contratos ou identificadores técnicos.
 - Instalador Windows com serviço automático, bandeja, atalhos, recuperação, atualização e desinstalação com preservação ou remoção de dados.
-- Guias em português: [instalação](INSTALACAO_WINDOWS.md), [utilização](MANUAL_UTILIZACAO.md), [backup/restauração](GUIA_BACKUP_RESTAURACAO.md) e [atualização/recuperação](ATUALIZACAO_E_RECUPERACAO.md).
+- Guias em português: [instalação](INSTALACAO_WINDOWS.md), [utilização](MANUAL_UTILIZACAO.md), [backup/restauração](GUIA_BACKUP_RESTAURACAO.md) e [atualização/recuperação](PROCEDIMENTO_ATUALIZACAO_RECUPERACAO.md).
 
 ## Homologação manual curta
 
