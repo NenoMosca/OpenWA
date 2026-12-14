@@ -32,7 +32,7 @@
 - [x] O pacote inclui serviço automático, recuperação, dashboard/Swagger local, aplicativo de bandeja, atalhos, atualização e opções de desinstalação.
 - [x] Workflow Linux/Windows diferencia builds de teste; pacote só é enviado ao artefato depois de todas as verificações Windows.
 - [x] Workflow Windows faz checkout do SHA do PR, verifica o SHA e inclui `SOURCE-COMMIT.txt` com `SHA256SUMS.txt` e o instalador.
-- Evidência de Windows: os runs `49313492762` (atalho Desktop) e `49318442595` (upgrade in-place retorna código 5) falharam e não publicaram artefato. No segundo passaram origem SHA exata, instalação, serviço/recuperação, API/dashboard/Swagger, bandeja e atalhos. A aprovação exige check verde ligado ao head atual, pacote com `SOURCE-COMMIT.txt` igual ao head e `SHA256SUMS.txt` do mesmo artefato. A atualização está sob diagnóstico com logs adicionais.
+- Evidência de Windows: os runs `49313492762`, `49318442595` e `49321641103` falharam e não publicaram artefato. O último identificou que a bandeja deixada aberta mantém o executável bloqueado na atualização (Inno Setup código 5). Foi implementado o encerramento do processo da bandeja, limitado ao executável no diretório de instalação, e o smoke foi fortalecido para atualizar com a bandeja ativa. A aprovação exige run verde no head final, incluindo atualização e ambas as desinstalações, pacote com `SOURCE-COMMIT.txt` igual ao head e `SHA256SUMS.txt` válido do mesmo artefato.
 - [ ] Verificação visual/interativa da bandeja e dos diálogos em Windows real. O runner automatizado só inicia a bandeja e verifica sua permanência, além dos arquivos de atalho.
 
 ## Publicação e consentimento

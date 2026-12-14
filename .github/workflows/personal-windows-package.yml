@@ -162,7 +162,6 @@ jobs:
           $tray = Start-Process -FilePath $desktopApp -PassThru
           Start-Sleep -Seconds 5
           if ($tray.HasExited) { throw 'The tray application exited during startup.' }
-          Stop-Process -Id $tray.Id -Force
           Write-Host 'Tray process and application, dashboard and Swagger shortcuts passed smoke checks.'
 
           Stop-Service -Name $serviceName
@@ -201,6 +200,7 @@ jobs:
             if (Test-Path $serviceLog) { $diagnostics += "Service installation transcript:`n$(Get-Content $serviceLog -Tail 80 | Out-String)" }
             throw ($diagnostics -join "`n")
           }
+          if (-not $tray.HasExited) { throw 'In-place upgrade left the previous tray process running.' }
           if (-not (Test-Path $sentinel)) { throw 'In-place upgrade did not preserve personal data.' }
           $upgradeService = Get-Service -Name $serviceName
           if ($upgradeService.StartType -ne 'Automatic' -or $upgradeService.Status -ne 'Running') { throw 'The upgraded service did not return to automatic/running state.' }
