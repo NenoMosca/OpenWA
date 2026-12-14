@@ -24,8 +24,7 @@ if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
   Start-Sleep -Seconds 2
 }
 
-$serviceBinPathArgument = 'binPath= ' + $binaryPath
-$createOutput = & sc.exe create $serviceName $serviceBinPathArgument 'start= auto' 'obj= NT AUTHORITY\LocalService' 'DisplayName= OpenWA Personal' 2>&1
+$createOutput = & sc.exe create $serviceName 'binPath=' $binaryPath 'start=' 'auto' 'obj=' 'NT AUTHORITY\LocalService' 'DisplayName=' 'OpenWA Personal' 2>&1
 $createExitCode = $LASTEXITCODE
 if ($createExitCode -ne 0) {
   $details = ($createOutput | ForEach-Object { $_.ToString().Trim() }) -join ' '
