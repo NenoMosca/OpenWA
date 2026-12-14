@@ -3077,6 +3077,33 @@ describe('MessageProjector + WebhookOutbox transactional atomicity (SQLite)', ()
       const plugin = { pluginId: 'chatwoot', instanceId: 'one' };
       const rows: Array<[new () => object, object]> = [
         [
+          ChatArchiveConsent,
+          {
+            sessionId,
+            chatId,
+            participants: [{ participantId: chatId, consentedAt: new Date().toISOString(), evidence: 'synthetic test' }],
+            retentionDays: 30,
+            recordedByKeyId: null,
+            revokedAt: null,
+          },
+        ],
+        [
+          AuthorizedMessageSnapshot,
+          {
+            sessionId,
+            chatId,
+            waMessageId: 'WA-AUTHORIZED-1',
+            version: 1,
+            kind: 'edit',
+            body: 'synthetic prior text',
+            messageType: 'text',
+            mediaPath: null,
+            mediaMimetype: null,
+            metadata: null,
+            expiresAt: new Date(Date.now() + 86_400_000),
+          },
+        ],
+        [
           MessageBatch,
           { batchId: 'BATCH-1', sessionId, status: BatchStatus.COMPLETED, messages: [{ chatId, type: 'text' }] },
         ],
