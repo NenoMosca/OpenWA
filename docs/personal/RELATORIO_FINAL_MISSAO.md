@@ -6,7 +6,7 @@
 
 - Branch: `task/mission-final-features`, baseada em `task/mission-02-2`.
 - PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `bc8ca5979` e permanece direcionada a `personal`.
-- Commits desta continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b`, `bc8ca5979` e `260b0c042`.
+- Commits desta continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b`, `bc8ca5979`, `260b0c042` e `a10748e1e`.
 - `main` não foi alterada. Não houve release nem merge.
 - Os arquivos de evidência das Missões 02, 02.2 e 02.3 foram mantidos. A Missão 02.3 não prosseguiu como tarefa independente.
 - Não conectamos nenhuma conta real do WhatsApp.
@@ -29,7 +29,9 @@ O commit `5d97839e6` baixa o nível de compressão do Inno Setup de `ultra64` pa
 
 O build Linux e o build do dashboard passaram. Eles não verificam instalação, ACL, tray, serviço, upgrade, desinstalação nem os smoke tests HTTP do Windows. O run Windows em andamento deve terminar sem cancelamento; até a evidência final do run, a homologação do instalador fica pendente.
 
-O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, terminou com falha durante a instalação do serviço: `sc.exe` retornou 1639 (sintaxe/argumentos inválidos). O log do runner confirma que o instalador e a montagem do payload terminaram, mas não houve execução dos smoke tests, upgrade, desinstalação nem upload do artefato. O commit `bc8ca5979` constrói a linha de comando crua para `sc.exe` via `Start-Process`, captura stdout/stderr e substitui cópias recursivas de diretórios grandes por `robocopy /MT:16`, tratando códigos 0–7 como sucesso e 8 ou superior como erro. A revisão `260b0c042` cita o valor completo de `binPath`, incluindo o caminho entre aspas e `--service`. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) testa a revisão anterior; as execuções mais recentes ainda não validaram a sintaxe final do serviço ou o ganho de tempo.
+O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, terminou com falha durante a instalação do serviço: `sc.exe` retornou 1639 (sintaxe/argumentos inválidos). O log do runner confirma que o instalador e a montagem do payload terminaram, mas não houve execução dos smoke tests, upgrade, desinstalação nem upload do artefato. O commit `bc8ca5979` constrói a linha de comando crua para `sc.exe` via `Start-Process`, captura stdout/stderr e substitui cópias recursivas de diretórios grandes por `robocopy /MT:16`, tratando códigos 0–7 como sucesso e 8 ou superior como erro. A revisão `260b0c042` cita o valor completo de `binPath`, incluindo o caminho entre aspas e `--service`. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) falhou no diagnóstico ao chamar `.Trim()` sobre arquivos vazios de stdout/stderr. `a10748e1e` corrige isso. O run [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) está montando o pacote dessa revisão.
+
+A tentativa de gerar um catálogo estático completo com o endpoint público do Google Translate recebeu HTTP 429; dois endpoints públicos alternativos foram bloqueados com HTTP 403. Nenhum texto automático parcial foi incorporado nem foi adicionada dependência de tradução remota ao produto.
 
 ## Validações executadas nesta continuação
 
