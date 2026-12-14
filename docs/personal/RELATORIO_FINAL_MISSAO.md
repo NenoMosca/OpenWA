@@ -1,11 +1,11 @@
 # OpenWA Personal — relatório da Missão Final
 
-**Estado:** implementação de arquivo autorizado concluída em testes direcionados; homologação Windows continua pendente; Swagger pt-BR permanece parcial. Não declarar o pacote pronto para distribuição.
+**Estado:** arquivo autorizado aprovado em testes direcionados e pacote Windows homologado pelo run 49217902335; Swagger pt-BR permanece parcial, portanto a entrega completa ainda não está concluída.
 
 ## Branch e preservação
 
 - Branch: `task/mission-final-features`, baseada em `task/mission-02-2`.
-- PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `bc8ca5979` e permanece direcionada a `personal`.
+- PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `73e625c1b` e permanece direcionada a `personal`.
 - Commits desta continuação incluem `5d97839e6`, `4371988a9`, `4edb7f879`, `65a220e08`, `d115b603b`, `bc8ca5979`, `260b0c042` e `a10748e1e`.
 - `main` não foi alterada. Não houve release nem merge.
 - Os arquivos de evidência das Missões 02, 02.2 e 02.3 foram mantidos. A Missão 02.3 não prosseguiu como tarefa independente.
@@ -27,9 +27,9 @@ O dashboard mantém 1.261 chaves nos 14 catálogos e todas as chaves literais en
 
 O commit `5d97839e6` baixa o nível de compressão do Inno Setup de `ultra64` para `ultra`, reduzindo o custo de CPU para produzir o pacote sem alterar testes ou verificações de integridade. O workflow continua usando setup-node com cache associado aos lockfiles existentes e ações fixadas. Foram adicionadas verificações da página Swagger em inglês e removida a permissão desnecessária `actions: write`.
 
-O build Linux e o build do dashboard passaram. Eles não verificam instalação, ACL, tray, serviço, upgrade, desinstalação nem os smoke tests HTTP do Windows. O run Windows em andamento deve terminar sem cancelamento; até a evidência final do run, a homologação do instalador fica pendente.
+O build Linux e o build do dashboard passaram. O run Windows [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) aprovou instalação, ACL/serviço, health check/API, dashboard, Swagger em português e inglês, upgrade e desinstalação. O run verificou que a desinstalação padrão preserva dados e que a opção explícita os exclui; o instalador e o checksum foram enviados como artefato de Actions.
 
-O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, terminou com falha durante a instalação do serviço: `sc.exe` retornou 1639 (sintaxe/argumentos inválidos). O log do runner confirma que o instalador e a montagem do payload terminaram, mas não houve execução dos smoke tests, upgrade, desinstalação nem upload do artefato. O commit `bc8ca5979` constrói a linha de comando crua para `sc.exe` via `Start-Process`, captura stdout/stderr e substitui cópias recursivas de diretórios grandes por `robocopy /MT:16`, tratando códigos 0–7 como sucesso e 8 ou superior como erro. A revisão `260b0c042` cita o valor completo de `binPath`, incluindo o caminho entre aspas e `--service`. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) falhou no diagnóstico ao chamar `.Trim()` sobre arquivos vazios de stdout/stderr. `a10748e1e` corrige isso. O run [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) está montando o pacote dessa revisão.
+O run [49214637684](https://github.com/NenoMosca/OpenWA/actions/runs/49214637684), SHA `d115b603b`, terminou com falha durante a instalação do serviço: `sc.exe` retornou 1639 (sintaxe/argumentos inválidos). O log do runner confirma que o instalador e a montagem do payload terminaram, mas não houve execução dos smoke tests, upgrade, desinstalação nem upload do artefato. O commit `bc8ca5979` constrói a linha de comando crua para `sc.exe` via `Start-Process`, captura stdout/stderr e substitui cópias recursivas de diretórios grandes por `robocopy /MT:16`, tratando códigos 0–7 como sucesso e 8 ou superior como erro. A revisão `260b0c042` cita o valor completo de `binPath`, incluindo o caminho entre aspas e `--service`. O run [49216519022](https://github.com/NenoMosca/OpenWA/actions/runs/49216519022) falhou no diagnóstico ao chamar `.Trim()` sobre arquivos vazios de stdout/stderr. `a10748e1e` corrige isso. O run [49217902335](https://github.com/NenoMosca/OpenWA/actions/runs/49217902335) passou em 14m18s: montagem do payload, instalação e inicialização do serviço, health check/API, dashboard, Swagger pt-BR e inglês, atualização, preservação padrão dos dados, exclusão explícita e upload do instalador/checksum. O tempo total não é diretamente comparável ao run anterior, pois os commits também mudaram a linha de comando do serviço.
 
 A tentativa de gerar um catálogo estático completo com o endpoint público do Google Translate recebeu HTTP 429; dois endpoints públicos alternativos foram bloqueados com HTTP 403. Nenhum texto automático parcial foi incorporado nem foi adicionada dependência de tradução remota ao produto.
 
