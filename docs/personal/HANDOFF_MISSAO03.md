@@ -5,9 +5,9 @@ Este arquivo preserva o destino e os invariantes do handoff anterior. A Missão 
 ## Estado de trabalho
 
 - Branch atual da implementação: `task/mission-final-features`, derivada de `task/mission-02-2`.
-- Commit nesta branch antes da continuação: `5d97839e6 perf(personal): reduce Windows installer compression cost`.
-- Há alterações adicionais de produto e documentação ainda a revisar e commitar. Não considerar o GitHub atualizado enquanto o push não for confirmado.
-- O PR #1 e os commits anteriores devem ser preservados e direcionados a `personal`; não fazer merge automático.
+- Commits da continuação: `5d97839e6`, `4371988a9` e `4edb7f879`.
+- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `4edb7f879`, mantendo `personal` como destino.
+- A branch local `task/mission-final-features` permanece como branch de trabalho. Nenhum merge do PR foi feito.
 - Não modificar `main`, não publicar release e não conectar contas reais do WhatsApp.
 
 ## Trabalho incorporado
@@ -38,6 +38,6 @@ Não contornar SSRF, TLS, integridade de pacotes ou validação de certificado. 
 1. Deixar o run Windows atual concluir sem cancelar e registrar o resultado verificável de instalação, serviço, API/dashboard/Swagger, upgrade e desinstalação.
 2. Completar tradução Swagger para pt-BR e inglês ou, se a entrega tiver limite definido, registrar explicitamente o que segue inglês; não chamar de tradução integral enquanto incompleta.
 3. Atualizar os relatórios com qualquer nova evidência e executar `git diff --check`.
-4. Commitar as alterações na branch de trabalho, publicar por push não forçado e atualizar PR #1 sem merge.
+4. Atualizar os relatórios com resultado do workflow Windows após a conclusão e confirmar os checks no PR #1; não cancelar o run atual.
 
 Não iniciar missão posterior antes de encerrar as pendências da Missão Final. Nenhum passo requer conexão a uma conta real do WhatsApp.

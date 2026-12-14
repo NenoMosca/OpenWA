@@ -4,7 +4,7 @@
 
 O trabalho está na branch `task/mission-final-features`, criada a partir de `task/mission-02-2`. A branch `main` não foi alterada. Os relatórios e evidências das Missões 02, 02.2 e 02.3 continuam preservados; a Missão 02.3 foi incorporada como evidência, sem uma tarefa ou implementação independente.
 
-O commit `5d97839e6` reduz o custo de compressão do instalador Inno Setup, de `lzma2/ultra64` para `lzma2/ultra`. Alterações adicionais ainda não commitadas implementam o arquivo autorizado por conversa e integram a apresentação ao dashboard.
+Commits desta continuação: `5d97839e6` reduz o custo de compressão do instalador Inno Setup, e `4371988a9`/`4edb7f879` implementam o arquivo autorizado, a apresentação no dashboard e as rotas Swagger localizadas.
 
 ## Implementado nesta continuação
 
@@ -45,4 +45,4 @@ As suítes completas de backend e dashboard não foram repetidas nesta continua�
 
 ## Preservação e entrega
 
-Não houve alteração de `main`, release ou merge automático. A branch de trabalho deve ser commitada e publicada em PR direcionado a `personal`, mantendo o PR #1 e seus commits anteriores. Nenhum commit novo desta continuação será considerado entregue no GitHub até que a publicação seja confirmada.
+O PR #1 foi atualizado sem merge automático: `task/mission-02-2` avançou por fast-forward até `4edb7f879` e continua direcionado a `personal`. O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. A execução Windows disparada pela atualização do PR deve concluir para que instalação e desinstalação sejam homologadas.

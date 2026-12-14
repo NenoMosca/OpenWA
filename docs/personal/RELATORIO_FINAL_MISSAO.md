@@ -5,7 +5,8 @@
 ## Branch e preservação
 
 - Branch: `task/mission-final-features`, baseada em `task/mission-02-2`.
-- PR #1 permanece associado à branch original e direcionado a `personal`; esta continuação ainda precisa ser publicada e integrada ao PR sem merge automático.
+- PR #1 foi atualizado sem merge automático: a branch `task/mission-02-2` avançou por fast-forward até `4edb7f879` e permanece direcionada a `personal`.
+- Commits desta continuação: `5d97839e6`, `4371988a9` e `4edb7f879`.
 - `main` não foi alterada. Não houve release nem merge.
 - Os arquivos de evidência das Missões 02, 02.2 e 02.3 foram mantidos. A Missão 02.3 não prosseguiu como tarefa independente.
 - Não conectamos nenhuma conta real do WhatsApp.
