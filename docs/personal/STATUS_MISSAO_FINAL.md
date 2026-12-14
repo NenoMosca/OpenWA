@@ -9,12 +9,19 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [x] `RELATORIO_MISSAO02_3.md`, `EVIDENCIAS_MISSAO02.md` e `HANDOFF_MISSAO03.md` incorporam o diagnóstico de instalação e as falhas residuais.
 - [x] Primeiro acesso ao painel agora usa `pt-BR`; a escolha continua alterável no menu de idioma.
 - [x] Testes localizados de detecção de idioma, catálogo e idioma português: 38 aprovados.
+- [x] API aceita um hostname de bind explícito sem mudar o padrão de servidores; testes verificam `127.0.0.1` e um canal de encerramento local autenticado.
+- [x] Validação da camada Node: ESLint direcionado e TypeScript sem emissão passaram; 6 testes de shutdown/bind/pipe passaram.
+- [x] Catálogo pt-BR contém as 1.245 chaves da interface; `npm run i18n:check` aprovou todos os 14 catálogos.
+- [x] Criado o primeiro pacote-fonte Windows: serviço com recuperação, bandeja, bind de loopback, ACL local e instalador Inno Setup com retenção de dados no uninstall.
+- [x] Adicionado workflow Windows x64 para compilar, iniciar serviço isolado e testar API/dashboard/Swagger sem conectar WhatsApp; o runner ainda precisa confirmar o build.
+- [x] Criado [guia de instalação Windows](INSTALACAO_WINDOWS.md) com limites atuais explicitados.
 - [x] Preservado o comportamento de tombstone e limpeza de mensagens revogadas para todas as conversas.
 - [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat.
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.
 - [ ] Traduzir interface, descrições e mensagens do Swagger sem alterar o contrato OpenAPI.
-- [ ] Implementar serviço Windows, bandeja, atalhos, backup/restauração e configuração local segura.
-- [ ] Gerar e validar instalador/desinstalador x64 em runner Windows; publicar somente como artefato de Actions, sem release.
+- [ ] Executar o workflow Windows e corrigir erros de compilação/execução; validar instalação, atalhos, serviço, controles da bandeja e desinstalação preservando/excluindo os dados conforme escolha.
+- [ ] Completar backup/restauração do banco SQLite, sessões e mídias com controle de acesso, além do acesso atual à página de infraestrutura.
+- [ ] Gerar e validar o instalador/desinstalador x64 em runner Windows; disponibilizá-lo somente como artefato de Actions, sem release.
 - [ ] Executar regressão final aplicável, controles de segurança e testes sem contas reais do WhatsApp.
 - [ ] Atualizar documentação de instalação, operação, atualização, backup/restauração, segurança e hashes SHA-256.
 - [ ] Atualizar o PR #1 com a entrega consolidada; não fazer merge.

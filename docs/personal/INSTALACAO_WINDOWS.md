@@ -1,0 +1,30 @@
+# Instalação Windows — OpenWA Personal
+
+Este documento acompanha o instalador x64 em desenvolvimento. Até que a execução do workflow **OpenWA Personal Windows package** termine com sucesso, trate o instalador como não homologado. O pacote não é uma release: quando gerado, fica como artefato de Actions por 30 dias.
+
+## Instalação e primeiro acesso
+
+1. Baixe `OpenWA-Personal-Setup.exe` e `SHA256SUMS.txt` do mesmo run aprovado do GitHub Actions. Confira o SHA-256 do executável antes de abrir.
+2. Execute o instalador com uma conta administradora do Windows. Ele inclui Node.js, o navegador Puppeteer e o aplicativo de bandeja; não instale Node, NPM, Git, Docker, Redis ou PostgreSQL separadamente.
+3. O instalador registra o serviço `OpenWA Personal` como automático e configura a recuperação após falha. Os arquivos de estado ficam em `%ProgramData%\OpenWA Personal\data`; os logs ficam em `data\logs`.
+4. Abra o painel pelo atalho ou pela bandeja em `http://127.0.0.1:2785/`. No primeiro acesso, escolha **Copiar chave inicial de acesso** na bandeja e cole a chave na tela de login. A chave é um segredo local; guarde-a com segurança.
+5. Conecte somente contas sob seu controle e configure sessões no painel. Os testes do pacote usam armazenamento SQLite isolado e não iniciam sessão do WhatsApp.
+
+## Bandeja e serviço
+
+A bandeja abre o painel e o Swagger, mostra o estado do serviço, permite iniciar/parar/reiniciar, abrir configurações e logs e acessar a página de infraestrutura para armazenamento e operações existentes de exportação/importação. Sair da bandeja ou fechar o navegador não para o serviço.
+
+O processo HTTP é vinculado a `127.0.0.1`; a chave da API continua exigida. O serviço roda como `NT AUTHORITY\LocalService`. A pasta de dados dá controle ao serviço, ao sistema, aos administradores e à conta que executou a instalação. As credenciais e sessões não são enviadas ao repositório.
+
+## Atualização e desinstalação
+
+Execute o próximo `OpenWA-Personal-Setup.exe` sobre a instalação existente. A atualização interrompe o serviço antes de substituir os arquivos e conserva `%ProgramData%\OpenWA Personal\data`.
+
+Ao desinstalar, escolha se deseja preservar ou excluir o banco, credenciais de sessão, mídias e logs. A opção padrão é preservar os dados para permitir reinstalação. Faça uma cópia segura antes de excluir ou substituir arquivos.
+
+## Limitações conhecidas durante a implementação
+
+- O workflow Windows precisa compilar e passar os smoke tests de serviço, painel e Swagger antes que o instalador possa ser considerado homologado.
+- A tela de infraestrutura do OpenWA oferece operações de armazenamento, mas sua exportação existente não substitui um backup completo do SQLite e dos arquivos de sessão. Um fluxo completo de backup e restauração do estado pessoal continua pendente.
+- O conteúdo arquivado com consentimento verificável por participante, sua integração cronológica ao chat e a tradução completa do Swagger ainda estão em desenvolvimento. Não habilite retenção de mensagens de terceiros com base apenas nesta camada de instalação.
+- O serviço não configura atualização automática. Baixe uma nova versão aprovada do artefato de Actions e instale sobre a anterior.

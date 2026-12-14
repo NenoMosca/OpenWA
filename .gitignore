@@ -7,6 +7,8 @@ node_modules
 # Build output
 dist/
 build/
+.windows-output/
+windows/output/
 .next/
 out/
 
