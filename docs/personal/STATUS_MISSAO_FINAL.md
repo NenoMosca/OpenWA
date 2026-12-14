@@ -16,12 +16,11 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [x] Criado o primeiro pacote-fonte Windows: serviço com recuperação, bandeja, bind de loopback, ACL local e instalador Inno Setup com retenção de dados no uninstall.
 - [x] Adicionado workflow Windows x64 para compilar, instalar, iniciar serviço isolado, testar API/dashboard/Swagger, atualizar e desinstalar com dados sintéticos sem conectar WhatsApp.
 - [x] Criado [guia de instalação Windows](INSTALACAO_WINDOWS.md) com limites atuais explicitados.
-- [x] Implementado na bandeja o fluxo de backup/restauração criptografado e um teste sintético de cifra, restauração, senha incorreta e caminho ZIP malicioso. O código está commitado em `3e25825e0`; a validação Windows desse commit está em andamento e ainda não é aprovação.
+- [x] Implementado na bandeja o fluxo de backup/restauração criptografado e um teste sintético de cifra, restauração, senha incorreta e caminho ZIP malicioso. O código está commitado em `3e25825e0`; o autoteste desse commit passou em Actions, mas a instalação do pacote falhou por serviço ausente.
 - [x] Registrados controles e pendências em [relatório de segurança](SEGURANCA_MISSAO_FINAL.md).
 - [x] Preservado o comportamento de tombstone e limpeza de mensagens revogadas para todas as conversas.
 - [ ] Consentimento verificável por participante, escopo por sessão e conversa, arquivo separado, edição/exclusão, retenção e integração cronológica no chat. Sem esta camada, não ativar o arquivo de conteúdo de terceiros.
 - [ ] Concluir tradução e revisão funcional do painel em `pt-BR`; verificar toda a interface em execução.
-- [ ] Traduzir interface, descrições e mensagens do Swagger sem alterar o contrato OpenAPI.
 - [x] Runner Windows compilou a API, dashboard, tray e instalador, e passou o autoteste sintético criptográfico/restauração.
 - [ ] Corrigir o run `49197116253`: o setup terminou com código 0, mas o serviço `OpenWAPersonalService` não foi registrado. O run `49199323297` repete a instalação com logs de Inno/PowerShell no HEAD atual; validar a instalação, atalhos, serviço, controles da bandeja e desinstalação após identificar a causa.
 - [ ] Validar no runner Windows o backup/restauração do banco SQLite, sessões e mídias, incluindo reabertura de serviço e rollback; revisar acesso à senha e limpeza do ZIP temporário.
@@ -33,7 +32,13 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 
 ## Retomada
 
-Na cópia de trabalho atual, confira primeiro branch e alterações com `git status --short --branch`. Para repetir as verificações direcionadas do idioma:
+Comando único para retomar a branch sincronizada:
+
+```bash
+git switch task/mission-02-2 && git pull --ff-only origin task/mission-02-2
+```
+
+Depois leia este checklist e `RELATORIO_FINAL_MISSAO.md`; o próximo item ativo é investigar o log de instalação no run `49199323297`. Para repetir as verificações direcionadas do idioma:
 
 ```bash
 cd /workspace/OpenWA
