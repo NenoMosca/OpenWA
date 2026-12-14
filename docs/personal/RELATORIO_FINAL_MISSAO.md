@@ -26,6 +26,7 @@
 | `git diff --check` | Aprovado, sem whitespace errors. |
 | `npx tsc --noEmit -p tsconfig.json` | Aprovado. |
 | `npx jest --runInBand src/main-boot-shutdown.spec.ts src/windows-service-control-pipe.spec.ts` | 2 suítes, 6 testes aprovados. |
+| `npm test` em `dashboard/` | 3.097 testes aprovados, 0 falhas após alinhar o teste do fallback à mudança de idioma padrão para pt-BR. |
 | `npm run openapi:check` | Aprovado; snapshot da versão 0.37.0 com 166 paths corresponde ao documento gerado. |
 | `npm run i18n:check` em `dashboard/` | Aprovado; 14 catálogos, 1.245 chaves cada. |
 | `node --experimental-strip-types --test src/i18n/detect-language-default.test.ts` em `dashboard/` | 1 teste aprovado; pt-BR inicial. |

@@ -41,12 +41,10 @@ test('the document is already right-to-left when i18nReady settles', () => {
   assert.equal(document.documentElement.lang, 'ar');
 });
 
-// A non-English visitor fetches two catalogues, not one: `fallbackLng` keeps English resident so a
-// key that a translation happens to be missing still renders as copy rather than as a raw key. The
-// published byte figures for this change count both, which makes the second fetch part of what was
-// promised rather than an implementation detail. Only a non-English initial language can assert it —
-// when English is the detected language, it is resident whether or not anything falls back to it.
-test('the English fallback is fetched alongside the detected catalogue', () => {
+// A non-default visitor fetches the Brazilian Portuguese fallback alongside the requested catalogue,
+// so a key missing from a translation still has localized copy rather than rendering as a raw key.
+// Only a non-default initial language can assert this — when pt-BR is detected, it is already resident.
+test('the Brazilian Portuguese fallback is fetched alongside the detected catalogue', () => {
   assert.ok(i18n.hasResourceBundle('ar', 'translation'), 'the detected catalogue is not loaded');
-  assert.ok(i18n.hasResourceBundle('en', 'translation'), 'the English fallback was not fetched');
+  assert.ok(i18n.hasResourceBundle('pt-BR', 'translation'), 'the Brazilian Portuguese fallback was not fetched');
 });

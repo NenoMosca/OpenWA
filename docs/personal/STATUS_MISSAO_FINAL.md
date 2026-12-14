@@ -9,6 +9,7 @@ Documento de retomada e conferência da entrega final. A branch `task/mission-02
 - [x] `RELATORIO_MISSAO02_3.md`, `EVIDENCIAS_MISSAO02.md` e `HANDOFF_MISSAO03.md` incorporam o diagnóstico de instalação e as falhas residuais.
 - [x] Primeiro acesso ao painel agora usa `pt-BR`; a escolha continua alterável no menu de idioma.
 - [x] Testes localizados de detecção de idioma, catálogo e idioma português: 38 aprovados.
+- [x] Regressão completa do dashboard após corrigir a expectativa do fallback pt-BR: 3.097 aprovados, 0 falhas.
 - [x] API aceita um hostname de bind explícito sem mudar o padrão de servidores; testes verificam `127.0.0.1` e um canal de encerramento local autenticado.
 - [x] Validação da camada Node: ESLint direcionado e TypeScript sem emissão passaram; 6 testes de shutdown/bind/pipe passaram.
 - [x] Catálogo pt-BR contém as 1.245 chaves da interface; `npm run i18n:check` aprovou todos os 14 catálogos.
