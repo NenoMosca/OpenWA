@@ -24,7 +24,8 @@ OutputBaseFilename=OpenWA-Personal-Setup
 SetupIconFile={#SourceDir}\openwa-personal.ico
 UninstallDisplayIcon={app}\openwa-personal.ico
 LicenseFile={#SourceDir}\LICENSE
-Compression=lzma2/ultra64
+; A 32 MiB dictionary keeps the installer compact while avoiding the much slower 64 MiB pass on this large Node payload.
+Compression=lzma2/ultra
 SolidCompression=yes
 WizardStyle=modern
 RestartApplications=no
