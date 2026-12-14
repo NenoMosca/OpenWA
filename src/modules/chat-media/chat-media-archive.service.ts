@@ -126,7 +126,8 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
     private readonly storageService: StorageService,
     private readonly configService: ConfigService,
     @Optional() private readonly chatArchive?: ChatArchiveService,
-    @Optional() @InjectRepository(AuthorizedMessageSnapshot, 'data')
+    @Optional()
+    @InjectRepository(AuthorizedMessageSnapshot, 'data')
     private readonly snapshotRepository?: Repository<AuthorizedMessageSnapshot>,
   ) {}
 
@@ -513,7 +514,10 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
       const historyPaths = new Set<string>();
       if (expired.length && this.snapshotRepository) {
         const snapshots = await this.snapshotRepository.find({
-          where: { mediaPath: In(expired.map(row => row.mediaPath!).filter(Boolean)), expiresAt: MoreThan(new Date(now)) },
+          where: {
+            mediaPath: In(expired.map(row => row.mediaPath!).filter(Boolean)),
+            expiresAt: MoreThan(new Date(now)),
+          },
           select: { mediaPath: true },
         });
         for (const snapshot of snapshots) if (snapshot.mediaPath) historyPaths.add(snapshot.mediaPath);
@@ -704,9 +708,16 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
       referencedAmong: async keys => {
         const rows = await this.repository.find({ where: { mediaPath: In(keys) }, select: { mediaPath: true } });
         const snapshots = this.snapshotRepository
-          ? await this.snapshotRepository.find({ where: { mediaPath: In(keys), expiresAt: MoreThan(new Date(now)) }, select: { mediaPath: true } })
+          ? await this.snapshotRepository.find({
+              where: { mediaPath: In(keys), expiresAt: MoreThan(new Date(now)) },
+              select: { mediaPath: true },
+            })
           : [];
-        return new Set([...rows.map(row => row.mediaPath), ...snapshots.map(row => row.mediaPath)].filter((key): key is string => Boolean(key)));
+        return new Set(
+          [...rows.map(row => row.mediaPath), ...snapshots.map(row => row.mediaPath)].filter((key): key is string =>
+            Boolean(key),
+          ),
+        );
       },
       onDeleteFailed: (file, err) =>
         this.logger.warn(`Failed to delete orphaned chat media ${file}`, { error: String(err) }),

@@ -1073,7 +1073,8 @@ src/database/migrations/           # data connection (pluggable)
 ├── 1792300000000-AddIntegrationDeliveryFailureClaimedAt.ts   # integration_delivery_failures.claimedAt, when a redrive took the row for its dispatch
 ├── 1792400000000-AddPacingChatSpellings.ts   # pacing_chat_spellings, the chat ids send pacing reads as one contact
 ├── 1792500000000-AddChatStateDeletionFloor.ts   # chat_states.deletionFloor (the date of a deletion a message has since re-created the chat of)
-└── 1792600000000-AddAuthorizedChatArchive.ts   # exact-chat participant authorization and finite-retention message snapshots
+├── 1792600000000-AddAuthorizedChatArchive.ts   # exact-chat participant authorization and finite-retention message snapshots
+└── 1792700000000-AddAuthorizedArchiveUuidDefaults.ts   # PostgreSQL UUID defaults for authorized archive tables
 ```
 
 > [!NOTE]

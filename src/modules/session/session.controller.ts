@@ -17,7 +17,16 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBody, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiQuery,
+  ApiBody,
+  ApiExtraModels,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { SessionService } from './session.service';
 import { MAX_SESSION_ID_LENGTH, SessionIdPipe } from './session-id.pipe';
 import { MAX_SESSION_CONFIG_BYTES } from './dto/recognised-session-config.validator';
@@ -765,7 +774,10 @@ export class SessionController {
   @ApiOperation({ summary: 'Revoke and erase the exact chat archive authorization' })
   @ApiParam({ name: 'sessionId', description: 'Session ID' })
   @ApiBody({ type: RevokeChatArchiveConsentDto })
-  @ApiResponse({ status: 200, description: 'Consent was revoked and all archived snapshots for the chat were deleted.' })
+  @ApiResponse({
+    status: 200,
+    description: 'Consent was revoked and all archived snapshots for the chat were deleted.',
+  })
   async revokeChatArchiveConsent(
     @Param('sessionId', SessionIdPipe) id: string,
     @Body() dto: RevokeChatArchiveConsentDto,

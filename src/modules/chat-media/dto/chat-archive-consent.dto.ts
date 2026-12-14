@@ -1,5 +1,19 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsISO8601, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsISO8601,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { CHAT_JID_MESSAGE, CHAT_JID_PATTERN } from '../../message/dto/send-message.dto';
 import { ToStrictNumber, ToStrictString } from '../../../common/utils/strict-boolean';
@@ -42,7 +56,14 @@ export class SetChatArchiveConsentDto {
   @Type(() => ParticipantArchiveConsentDto)
   participants!: ParticipantArchiveConsentDto[];
 
-  @ApiProperty({ type: 'integer', required: false, minimum: 1, maximum: 365, default: 30, description: 'Finite local retention period in days.' })
+  @ApiProperty({
+    type: 'integer',
+    required: false,
+    minimum: 1,
+    maximum: 365,
+    default: 30,
+    description: 'Finite local retention period in days.',
+  })
   @IsOptional()
   @IsInt()
   @ToStrictNumber()

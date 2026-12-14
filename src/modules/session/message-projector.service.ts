@@ -3741,7 +3741,9 @@ export class MessageProjector {
       void (async () => {
         try {
           const archiveCurrent = async (): Promise<void> => {
-            const row = await this.messageRepository.findOne({ where: { sessionId: id, waMessageId: revokedWaMessageId } });
+            const row = await this.messageRepository.findOne({
+              where: { sessionId: id, waMessageId: revokedWaMessageId },
+            });
             if (row && row.chatId === message.chatId) await this.chatArchive?.archivePrevious(row, 'revoke');
           };
           await this.recordRevoke(id, revokedWaMessageId, source, true, archiveCurrent);

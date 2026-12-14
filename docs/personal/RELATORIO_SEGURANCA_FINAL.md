@@ -4,7 +4,7 @@ Data da auditoria: 2026-12-14. Árvore de dependências analisada: lockfile raiz
 
 ## Resultado do audit
 
-O `npm audit` inicial da árvore raiz listou 27 pacotes afetados por 17 advisories distintos: 13 moderados e 4 baixos; os itens de maior nível eram contagens transitivas repetidas, não 27 causas independentes. O estado do lockfile raiz foi revalidado com `npm audit --json`: 0 informativos, 0 baixos, 0 moderados, 0 altos e 0 críticos. A primeira auditoria independente do lockfile do dashboard encontrou nove entradas transitivas baixas causadas pelo mesmo `minimatch` 11.0.9; fixar `minimatch@11` em 11.0.13 removeu as nove. A segunda auditoria do dashboard também retornou zero em todas as severidades. O `better-sqlite3` instalado carregou com sucesso após `npm ci`.
+O audit do lockfile raiz de referência (commit `d115b603b`) encontrou 27 entradas de pacotes vulneráveis, agrupadas em 17 advisories distintos; o npm as classificou como moderadas. A auditoria de produção `npm audit --omit=dev` registrada no PR #1 apontava 15 entradas moderadas. Os números de pacotes são transitivos e não representam causas independentes. O lockfile raiz final foi revalidado com `npm audit --json`: 0 informativos, 0 baixos, 0 moderados, 0 altos e 0 críticos. A primeira auditoria independente do lockfile do dashboard encontrou nove entradas transitivas baixas causadas pelo mesmo `minimatch` 11.0.9; fixar `minimatch@11` em 11.0.13 removeu as nove. A segunda auditoria do dashboard também retornou zero em todas as severidades. O `better-sqlite3` instalado carregou com sucesso após `npm ci`.
 
 ## Advisories avaliados individualmente
 
@@ -17,19 +17,19 @@ O `npm audit` inicial da árvore raiz listou 27 pacotes afetados por 17 advisori
 | GHSA-h7mg-cq63-vhpq — RegExpRouter não aplica middleware wildcard em certos caminhos codificados | Mesmo upgrade para 4.13.27 | Corrigido |
 | GHSA-46wx-v44x-9hh2 — `csrf()` omite `text/ping` | Mesmo upgrade para 4.13.27 | Corrigido |
 | GHSA-4h7h-rv7c-7m2v — validador de formulário aceita multipart com parâmetros extras | Mesmo upgrade para 4.13.27 | Corrigido |
-| GHSA-3gg2-335m-rxc6 (baixo) — helper `css` não escapa um fechamento de tag dividido | Mesmo upgrade para 4.13.27 | Corrigido |
+| GHSA-3gg2-335m-rxc6 — helper `css` não escapa um fechamento de tag dividido | Mesmo upgrade para 4.13.27 | Corrigido |
 | GHSA-3g3m-2fjr-6pw4 — cancelamento AbortSignal pode não interromper caminhada de arquivos | Override de `glob` para 15.0.3 | Corrigido |
 | GHSA-qxr8-q827-836c — padrão `ignore` não aplica limite de expansão de chaves | Mesmo upgrade para 15.0.3 | Corrigido |
 | GHSA-c6wh-w8c3-cv3g — padrão absoluto `ignore` pode não ser aplicado com braces no caminho | Mesmo upgrade para 15.0.3 | Corrigido |
 | GHSA-g3hv-75wg-m249 — amplificação de `globparts` pode causar DoS em `minimatch` | Overrides dos ramos v9/v10/v11 para 11.0.13 | Corrigido |
 | GHSA-c859-jr93-m5j4 — `minimatch.escape()` não corresponde literalmente em alguns casos | Mesmo upgrade para 11.0.13 | Corrigido |
-| GHSA-3924-r96c-gp9w (baixo) — chave de protótipo contorna ponderação de cache | Mesmo upgrade para 11.0.13 | Corrigido |
+| GHSA-3924-r96c-gp9w — chave de protótipo contorna ponderação de cache | Mesmo upgrade para 11.0.13 | Corrigido |
 | GHSA-vr58-973w-rrxh — recursão não limitada em `Any.fromObject` | Override para protobufjs 7.6.6 | Corrigido; protocolo OpenWA não mudou |
-| GHSA-85hq-9rm8-3w8q (baixo) — protobuf malformado atravessa limites de campos/mensagens | Mesmo upgrade para 7.6.6 | Corrigido |
+| GHSA-85hq-9rm8-3w8q — protobuf malformado atravessa limites de campos/mensagens | Mesmo upgrade para 7.6.6 | Corrigido |
 | GHSA-6jpm-p5cq-9q44 — Terser pode incluir `sourcesContent` de sourcemap | Override para Terser 5.51.4 | Corrigido |
-| GHSA-3924-r96c-gp9w (baixo) — chave de protótipo contorna ponderação do cache compartilhado | Override `minimatch@11` para 11.0.13 no dashboard | Corrigido; audit independente do dashboard sem advisories |
+| GHSA-3924-r96c-gp9w — mesma falha de cache em `minimatch` no lockfile independente do dashboard | Override `minimatch@11` para 11.0.13 no dashboard | Corrigido; audit independente do dashboard sem advisories |
 
-O ramo Jest 30.5 também conduzia às cópias afetadas de `babel-plugin-istanbul`/`test-exclude`. O `jest` foi fixado em 30.4.2, fora da faixa auditada; a suíte completa precisa passar nessa versão antes da integração. A auditoria transitiva também apontava Nest CLI e `whatsapp-web.js` pela cadeia vulnerável de `glob`/`minimatch`; os overrides corrigem os módulos de arquivos sem atualizar o CLI principal ou rebaixar a biblioteca WhatsApp.
+O `jest` foi fixado em 30.4.2 por estabilidade. O override seguro de `glob@15` tornou incompatível a implementação callback de `test-exclude@6`; CI mostrou `TypeError` durante a coleta de suítes. O override foi atualizado para `test-exclude@7.0.1`, que usa a API assíncrona de `glob`; `npm ci` seguido de Jest com cobertura dirigida carregou as suítes, e `npm audit` continua em zero. A regressão completa permanece pendente do próximo CI. A auditoria transitiva também apontava Nest CLI e `whatsapp-web.js` pela cadeia vulnerável de `glob`/`minimatch`; os overrides atualizam essas cadeias sem rebaixar as dependências de execução.
 
 As árvores independentes do dashboard e SDK JavaScript foram auditadas; ambas terminaram sem advisories após os overrides. O SDK Python foi instalado em venv descartável e passou `pip-audit` depois da atualização do `pip` do próprio ambiente. PHPUnit/Composer, Maven/Javac e Go não estão disponíveis neste ambiente, então suas árvores de dependências não foram auditadas por ferramenta nativa.
 

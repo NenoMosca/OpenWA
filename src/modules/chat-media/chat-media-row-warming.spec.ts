@@ -28,9 +28,9 @@ describe('the rows the chat media retention purge reads and clears', () => {
     };
     const config = { get: (key: string, fallback?: unknown) => settings[key] ?? fallback } as ConfigService;
     archive = new ChatMediaArchiveService(messages, new StorageService(config), config, {
-      isAuthorized: async () => true,
+      isAuthorized: () => true,
       withActiveConsent: async (_session: string, _chat: string, action: () => Promise<unknown>) => action(),
-      retentionDays: async () => 1,
+      retentionDays: () => 1,
     } as never);
     await messages.insert({
       sessionId: 's1',

@@ -119,7 +119,9 @@ jobs:
           $installDir = Join-Path $env:ProgramFiles 'OpenWA Personal'
           $stateDir = Join-Path $env:ProgramData 'OpenWA Personal'
           $desktopApp = Join-Path $installDir 'OpenWA.Personal.Desktop.exe'
-          $programGroup = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpenWA Personal'
+          # The installer runs elevated for all users, so Inno Setup resolves {group} under the
+          # common Start Menu rather than this runner account's roaming Programs directory.
+          $programGroup = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'OpenWA Personal'
           $shell = New-Object -ComObject WScript.Shell
           foreach ($shortcutName in @('OpenWA Personal.lnk', 'Painel OpenWA Personal.lnk', 'Documentação Swagger.lnk')) {
             $shortcutPath = Join-Path $programGroup $shortcutName

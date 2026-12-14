@@ -3081,7 +3081,9 @@ describe('MessageProjector + WebhookOutbox transactional atomicity (SQLite)', ()
           {
             sessionId,
             chatId,
-            participants: [{ participantId: chatId, consentedAt: new Date().toISOString(), evidence: 'synthetic test' }],
+            participants: [
+              { participantId: chatId, consentedAt: new Date().toISOString(), evidence: 'synthetic test' },
+            ],
             retentionDays: 30,
             recordedByKeyId: null,
             revokedAt: null,

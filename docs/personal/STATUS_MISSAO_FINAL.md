@@ -7,7 +7,7 @@ Atualização: 2026-12-14. Este estado incorpora as evidências das Missões 02,
 - Desenvolvimento atual em `task/mission-final-features`, derivada da branch de tarefa do PR #1.
 - O PR #1 mantém como destino `personal`; não houve merge.
 - `main` permaneceu intacta. Nenhuma release pública foi criada.
-- As alterações desta etapa ainda precisam ser commitadas e publicadas no PR. O Actions final deve usar o SHA consolidado.
+- As alterações corretivas desta etapa ainda precisam ser commitadas e publicadas no PR. O Actions final deve usar o SHA consolidado.
 
 ## Funcionalidades consolidadas
 
@@ -18,7 +18,7 @@ Atualização: 2026-12-14. Este estado incorpora as evidências das Missões 02,
 - Backup/exportação e restauração/importação incluem consentimentos e snapshots.
 - Dashboard oferece ações de autorização e histórico; cinco SDKs cobrem os novos endpoints e a opção de leitura de histórico.
 - Dashboard possui 1.261 chaves em cada catálogo e a cobertura de paridade é automatizada. Swagger traduz `title`, `summary` e `description` recursivamente com chaves de idioma pt-BR/inglês; paths, schemas e identificadores permanecem inalterados.
-- Windows: instalador, serviço, bandeja, atalhos e pacote com auto-teste sintético de backup. O run histórico `49217902335` aprovou um SHA anterior; o run do SHA definitivo ainda precisa ser executado e conferido.
+- Windows: instalador, serviço, bandeja, atalhos e pacote com auto-teste sintético de backup. O run 49298862390 instalou e iniciou serviço/API/dashboard/Swagger; o smoke falhou no caminho de menu individual. A checagem foi corrigida para o menu comum do modo admin e aguarda o próximo runner.
 
 ## Validações observadas nesta etapa
 
@@ -29,9 +29,9 @@ Atualização: 2026-12-14. Este estado incorpora as evidências das Missões 02,
 - SDK: 579 pares de contrato conformes; 162 schemas e 125 paths cobertos pelos cinco SDKs.
 - Scripts: 511 testes aprovados, sem falhas ou ignorados.
 - `npm audit`: raiz e dashboard sem advisories após os overrides documentados.
-- E2E inicial: 33 suites/404 testes aprovados; 7 suites/50 testes ignorados; 1 suite/6 testes falhou por hook `beforeAll` de 5 segundos em `search.e2e-spec.ts`. A causa ainda requer reprodução isolada.
-- Dashboard completo inicial: 3.094/3.098 aprovados. Três falhas eram URLs de fixture desatualizadas após `includeAuthorizedHistory=true`, uma era foco visível no campo novo. Todos os quatro casos dirigidos passaram após correção; suíte completa pendente de repetição.
-- Backend completo: execução `umask 022 && npm test -- --runInBand` em andamento; resultado final será registrado em `RELATORIO_TESTES_FINAL.md`.
+- E2E completo local após corrigir Jest: 34 suites/410 testes executados passaram sem falha; 7 suites/50 casos exigem Redis e foram ignorados no host sem serviço local. A busca isolada passou 11/11 dentro do timeout original. O CI fornece Redis e falha caso o serviço esteja ausente.
+- Dashboard completo final: 3.098/3.098 aprovados, zero falhas/ignorados após atualizar fixtures de `includeAuthorizedHistory=true` e acessibilidade do foco.
+- Backend completo: tentativa local interrompida após 43 minutos sem sumário; o run 302 não coletou suítes por incompatibilidade de Jest `test-exclude`/`glob`, agora resolvida. Fixtures corrigidas foram validadas em testes dirigidos (96 e 104 aprovados), e o PostgreSQL recebeu migração de UUID; falta CI completo no commit final.
 
 Detalhes dos comandos e limitações estão em [RELATORIO_TESTES_FINAL.md](RELATORIO_TESTES_FINAL.md). Os 17 advisories iniciais e correções estão em [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md). A história documental das missões anteriores permanece preservada nos relatórios de Missão 02.
 
@@ -41,8 +41,7 @@ O software registra a atestação do operador e aplica as regras de escopo/reten
 
 ## Critérios ainda sem aprovação final
 
-1. Resultado final do backend e repetição integral do dashboard.
-2. Execução isolada de `search.e2e-spec.ts` e registro do E2E definitivo.
-3. Execução Windows após o commit definitivo, artefato e manifesto SHA do mesmo run.
-4. Conferência interativa real da bandeja e operação visual de backup/restauração em Windows.
-5. Commit e atualização do PR #1, sem merge automático.
+1. CI final para backend, E2E com Redis e smoke PostgreSQL.
+2. Execução Windows após o commit definitivo, artefato e manifesto SHA do mesmo run.
+3. Conferência interativa da bandeja e operação visual de backup/restauração em Windows.
+4. Commit e atualização do PR #1, sem merge automático.

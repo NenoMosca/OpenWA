@@ -1199,10 +1199,7 @@ export const sessionApi = {
     });
   },
   getChatArchiveConsent: (id: string, chatId: string, signal?: AbortSignal) =>
-    request<ChatArchiveConsent | null>(
-      `/sessions/${enc(id)}/chats/archive-consent?chatId=${enc(chatId)}`,
-      { signal },
-    ),
+    request<ChatArchiveConsent | null>(`/sessions/${enc(id)}/chats/archive-consent?chatId=${enc(chatId)}`, { signal }),
   setChatArchiveConsent: (
     id: string,
     input: { chatId: string; participants: ParticipantArchiveConsent[]; retentionDays?: number },

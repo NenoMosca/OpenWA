@@ -1,4 +1,4 @@
-import type { OpenAPIObject } from '@nestjs/swagger';
+import type { OpenAPIObject, OperationObject } from '@nestjs/swagger';
 import { localizeSwaggerPortuguese } from './swagger-i18n';
 import openApi from '../../openapi.json';
 
@@ -45,12 +45,13 @@ describe('Portuguese Swagger localization', () => {
     for (const [path, item] of Object.entries(source.paths ?? {})) {
       const translatedPath = translated.paths?.[path];
       for (const [method, raw] of Object.entries(item ?? {})) {
-        if (!raw || typeof raw !== 'object' || !('responses' in raw) || !raw.summary) continue;
+        const operation = raw as OperationObject | undefined;
+        if (!operation?.responses || !operation.summary) continue;
         count++;
         const localizedSummary = (translatedPath as unknown as Record<string, { summary?: string }> | undefined)?.[
           method
         ]?.summary;
-        expect(localizedSummary).not.toBe(raw.summary);
+        expect(localizedSummary).not.toBe(operation.summary);
       }
     }
 

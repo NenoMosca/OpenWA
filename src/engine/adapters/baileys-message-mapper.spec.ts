@@ -626,17 +626,19 @@ describe('isBaileysViewOnce', () => {
   it.each(['viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension'])(
     'detects a %s wrapper, including inside a disappearing-message envelope',
     wrapper => {
-      expect(isBaileysViewOnce({ ephemeralMessage: { message: { [wrapper]: { message: { imageMessage: {} } } } } })).toBe(
-        true,
-      );
+      expect(
+        isBaileysViewOnce({ ephemeralMessage: { message: { [wrapper]: { message: { imageMessage: {} } } } } }),
+      ).toBe(true);
     },
   );
 
   it('detects a media viewOnce flag without treating quoted content as the outer media', () => {
     expect(isBaileysViewOnce({ imageMessage: { viewOnce: true } })).toBe(true);
-    expect(isBaileysViewOnce({ extendedTextMessage: { contextInfo: { quotedMessage: { imageMessage: { viewOnce: true } } } } })).toBe(
-      false,
-    );
+    expect(
+      isBaileysViewOnce({
+        extendedTextMessage: { contextInfo: { quotedMessage: { imageMessage: { viewOnce: true } } } },
+      }),
+    ).toBe(false);
     expect(isBaileysViewOnce({ imageMessage: { viewOnce: false } })).toBe(false);
   });
 });

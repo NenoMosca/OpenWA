@@ -289,15 +289,31 @@ export interface PacingChatSpellingRow {
 }
 
 export interface ChatArchiveConsentRow {
-  id: string; sessionId: string; chatId: string; participants: string | unknown[];
-  retentionDays: number; recordedByKeyId: string | null; revokedAt: string | Date | null;
-  createdAt: string | Date; updatedAt: string | Date;
+  id: string;
+  sessionId: string;
+  chatId: string;
+  participants: string | unknown[];
+  retentionDays: number;
+  recordedByKeyId: string | null;
+  revokedAt: string | Date | null;
+  createdAt: string | Date;
+  updatedAt: string | Date;
 }
 
 export interface AuthorizedMessageSnapshotRow {
-  id: string; sessionId: string; chatId: string; waMessageId: string; version: number; kind: string;
-  body: string | null; messageType: string; mediaPath: string | null; mediaMimetype: string | null;
-  metadata: string | Record<string, unknown> | null; archivedAt: string | Date; expiresAt: string | Date;
+  id: string;
+  sessionId: string;
+  chatId: string;
+  waMessageId: string;
+  version: number;
+  kind: string;
+  body: string | null;
+  messageType: string;
+  mediaPath: string | null;
+  mediaMimetype: string | null;
+  metadata: string | Record<string, unknown> | null;
+  archivedAt: string | Date;
+  expiresAt: string | Date;
 }
 
 export interface MigrationTables {

@@ -374,9 +374,16 @@ export class MessageService implements PluginMessagePort {
     sessionId: string,
     options: GetMessagesOptions = {},
   ): Promise<{
-    messages: Array<Message & {
-      authorizedHistory?: Array<Pick<AuthorizedMessageSnapshot, 'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'> & { mediaAvailable: boolean }>;
-    }>;
+    messages: Array<
+      Message & {
+        authorizedHistory?: Array<
+          Pick<
+            AuthorizedMessageSnapshot,
+            'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'
+          > & { mediaAvailable: boolean }
+        >;
+      }
+    >;
     total: number;
     unknownTimestampTotal?: number;
   }> {
@@ -549,9 +556,16 @@ export class MessageService implements PluginMessagePort {
     // base64 in metadata.media.data. Spent newest-first in the selected order, so the
     // most recently viewed media still arrives inline and the rest keeps its omitted marker.
     const messages = await this.readPageSpendingBudget(sessionId, rowFilters, page, inlineMediaBudget);
-    let outputMessages: Array<Message & {
-      authorizedHistory?: Array<Pick<AuthorizedMessageSnapshot, 'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'> & { mediaAvailable: boolean }>;
-    }> = messages;
+    let outputMessages: Array<
+      Message & {
+        authorizedHistory?: Array<
+          Pick<
+            AuthorizedMessageSnapshot,
+            'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'
+          > & { mediaAvailable: boolean }
+        >;
+      }
+    > = messages;
     if (options.includeAuthorizedHistory && chatId && this.chatArchive) {
       const ids = messages.flatMap(message => (message.waMessageId ? [message.waMessageId] : []));
       const history = await this.chatArchive.history(sessionId, chatId, ids);
@@ -565,9 +579,18 @@ export class MessageService implements PluginMessagePort {
         ...message,
         ...(message.waMessageId && byMessage.has(message.waMessageId)
           ? {
-              authorizedHistory: byMessage.get(message.waMessageId)!.map(({ version, kind, body, messageType, metadata, archivedAt, expiresAt, mediaPath }) => ({
-                version, kind, body, messageType, metadata, archivedAt, expiresAt, mediaAvailable: Boolean(mediaPath),
-              })),
+              authorizedHistory: byMessage
+                .get(message.waMessageId)!
+                .map(({ version, kind, body, messageType, metadata, archivedAt, expiresAt, mediaPath }) => ({
+                  version,
+                  kind,
+                  body,
+                  messageType,
+                  metadata,
+                  archivedAt,
+                  expiresAt,
+                  mediaAvailable: Boolean(mediaPath),
+                })),
             }
           : {}),
       }));

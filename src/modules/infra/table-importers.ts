@@ -635,9 +635,15 @@ export const TABLE_IMPORTERS: AnyTableImporter[] = [
     id: (row: ChatArchiveConsentRow) => row.id,
     skip: (row: ChatArchiveConsentRow) => invalidJsonWarning('chat archive consent', row.id, row, ['participants']),
     map: (row: ChatArchiveConsentRow) => [
-      row.id, row.sessionId, row.chatId,
+      row.id,
+      row.sessionId,
+      row.chatId,
       nulFree(typeof row.participants === 'string' ? row.participants : JSON.stringify(row.participants ?? [])),
-      row.retentionDays, nulFree(row.recordedByKeyId), row.revokedAt, row.createdAt, row.updatedAt,
+      row.retentionDays,
+      nulFree(row.recordedByKeyId),
+      row.revokedAt,
+      row.createdAt,
+      row.updatedAt,
     ],
   }),
   defineTableImporter({
@@ -645,12 +651,24 @@ export const TABLE_IMPORTERS: AnyTableImporter[] = [
     label: 'authorized message snapshot',
     sql: `INSERT INTO authorized_message_snapshots (id, "sessionId", "chatId", "waMessageId", version, kind, body, "messageType", "mediaPath", "mediaMimetype", metadata, "archivedAt", "expiresAt") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
     id: (row: AuthorizedMessageSnapshotRow) => row.id,
-    skip: (row: AuthorizedMessageSnapshotRow) => invalidJsonWarning('authorized message snapshot', row.id, row, ['metadata']),
+    skip: (row: AuthorizedMessageSnapshotRow) =>
+      invalidJsonWarning('authorized message snapshot', row.id, row, ['metadata']),
     map: (row: AuthorizedMessageSnapshotRow) => [
-      row.id, row.sessionId, row.chatId, row.waMessageId, row.version, row.kind,
-      nulFree(row.body), row.messageType, nulFree(row.mediaPath), nulFree(row.mediaMimetype),
-      row.metadata == null ? null : nulFree(typeof row.metadata === 'string' ? row.metadata : JSON.stringify(row.metadata)),
-      row.archivedAt, row.expiresAt,
+      row.id,
+      row.sessionId,
+      row.chatId,
+      row.waMessageId,
+      row.version,
+      row.kind,
+      nulFree(row.body),
+      row.messageType,
+      nulFree(row.mediaPath),
+      nulFree(row.mediaMimetype),
+      row.metadata == null
+        ? null
+        : nulFree(typeof row.metadata === 'string' ? row.metadata : JSON.stringify(row.metadata)),
+      row.archivedAt,
+      row.expiresAt,
     ],
   }),
 ];

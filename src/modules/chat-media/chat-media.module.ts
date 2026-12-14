@@ -14,7 +14,11 @@ import { AuthorizedMessageSnapshot } from '../message/entities/authorized-messag
  * already imports SessionModule. Mirrors StatusStoreModule, which sits in the same position.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Message, ChatArchiveConsent, AuthorizedMessageSnapshot], 'data'), ConfigModule, StorageModule],
+  imports: [
+    TypeOrmModule.forFeature([Message, ChatArchiveConsent, AuthorizedMessageSnapshot], 'data'),
+    ConfigModule,
+    StorageModule,
+  ],
   providers: [ChatMediaArchiveService, ChatArchiveService],
   exports: [ChatMediaArchiveService, ChatArchiveService],
 })

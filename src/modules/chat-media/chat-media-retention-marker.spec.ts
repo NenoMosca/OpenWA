@@ -69,9 +69,9 @@ describe('archive-only media after retention removes the file', () => {
       storage,
       config({ 'chatMedia.archiveEnabled': true, 'chatMedia.inlineMode': inlineMode, 'chatMedia.ttlDays': 1 }),
       {
-        isAuthorized: async () => true,
+        isAuthorized: () => true,
         withActiveConsent: async (_session: string, _chat: string, action: () => Promise<unknown>) => action(),
-        retentionDays: async () => 1,
+        retentionDays: () => 1,
       } as never,
     );
 

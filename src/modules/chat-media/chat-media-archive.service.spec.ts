@@ -32,9 +32,9 @@ describe('ChatMediaArchiveService', () => {
 
   /** Build a service whose archive flag / caps / TTL are set per-test. */
   const fakeArchiveConsent = {
-    isAuthorized: async () => true,
+    isAuthorized: () => true,
     withActiveConsent: async (_session: string, _chat: string, action: () => Promise<unknown>) => action(),
-    retentionDays: async () => 30,
+    retentionDays: () => 30,
   };
 
   const build = (overrides: Record<string, unknown> = {}): ChatMediaArchiveService =>

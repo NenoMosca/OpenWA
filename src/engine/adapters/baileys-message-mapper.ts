@@ -1369,7 +1369,8 @@ export function isBaileysViewOnce(message: unknown): boolean {
       return value && typeof value === 'object' && 'message' in value;
     });
     const nested = wrapper ? current[wrapper] : undefined;
-    current = nested && typeof nested === 'object' ? ((nested as { message?: unknown }).message as typeof current) : null;
+    current =
+      nested && typeof nested === 'object' ? ((nested as { message?: unknown }).message as typeof current) : null;
   }
   return false;
 }

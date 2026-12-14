@@ -336,7 +336,7 @@ export function localizeSwaggerPortuguese(document: OpenAPIObject): OpenAPIObjec
   for (const schema of Object.values(localized.components?.schemas ?? {})) {
     if ('$ref' in schema || !schema.properties) continue;
     for (const rawProperty of Object.values(schema.properties)) {
-      const property = rawProperty as SchemaObject | ReferenceObject;
+      const property = rawProperty;
       if ('$ref' in property || !property.description) continue;
       property.description = translateDisplayText(property.description);
     }
@@ -346,7 +346,9 @@ export function localizeSwaggerPortuguese(document: OpenAPIObject): OpenAPIObjec
 }
 
 function translateDisplayText(text: string): string {
-  return DESCRIPTIONS[text] ?? swaggerPortugueseTranslations[text as keyof typeof swaggerPortugueseTranslations] ?? text;
+  return (
+    DESCRIPTIONS[text] ?? swaggerPortugueseTranslations[text as keyof typeof swaggerPortugueseTranslations] ?? text
+  );
 }
 
 /** Translate only OpenAPI display prose; paths, identifiers, property names and enum values are left intact. */
@@ -355,7 +357,7 @@ function translateDocumentText(value: unknown): void {
   for (const [key, child] of Object.entries(value)) {
     if ((key === 'title' || key === 'summary' || key === 'description') && typeof child === 'string') {
       (value as Record<string, unknown>)[key] =
-        key === 'summary' ? OPERATIONS[child] ?? translateDisplayText(child) : translateDisplayText(child);
+        key === 'summary' ? (OPERATIONS[child] ?? translateDisplayText(child)) : translateDisplayText(child);
     } else {
       translateDocumentText(child);
     }

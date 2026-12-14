@@ -2217,20 +2217,39 @@ describe('InfraDataController.import/export preserves every data-DB table', () =
     const consentRepo = ds.getRepository(ChatArchiveConsent);
     const snapshotRepo = ds.getRepository(AuthorizedMessageSnapshot);
     const now = new Date('2026-12-01T12:00:00.000Z');
-    await consentRepo.save(consentRepo.create({
-      id: 'consent-1', sessionId: 's1', chatId: '628111@c.us',
-      participants: [
-        { participantId: '628111@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record A' },
-        { participantId: '628222@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record B' },
-      ],
-      retentionDays: 30, recordedByKeyId: null, revokedAt: null, createdAt: now, updatedAt: now,
-    }));
-    await snapshotRepo.save(snapshotRepo.create({
-      id: 'snapshot-1', sessionId: 's1', chatId: '628111@c.us', waMessageId: 'wa-synthetic-1',
-      version: 1, kind: 'edit', body: 'synthetic prior text', messageType: 'text',
-      mediaPath: null, mediaMimetype: null, metadata: { synthetic: true }, archivedAt: now,
-      expiresAt: new Date('2026-12-31T12:00:00.000Z'),
-    }));
+    await consentRepo.save(
+      consentRepo.create({
+        id: 'consent-1',
+        sessionId: 's1',
+        chatId: '628111@c.us',
+        participants: [
+          { participantId: '628111@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record A' },
+          { participantId: '628222@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record B' },
+        ],
+        retentionDays: 30,
+        recordedByKeyId: null,
+        revokedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    await snapshotRepo.save(
+      snapshotRepo.create({
+        id: 'snapshot-1',
+        sessionId: 's1',
+        chatId: '628111@c.us',
+        waMessageId: 'wa-synthetic-1',
+        version: 1,
+        kind: 'edit',
+        body: 'synthetic prior text',
+        messageType: 'text',
+        mediaPath: null,
+        mediaMimetype: null,
+        metadata: { synthetic: true },
+        archivedAt: now,
+        expiresAt: new Date('2026-12-31T12:00:00.000Z'),
+      }),
+    );
 
     const dump = await controller.exportData().then(readExport);
     await consentRepo.clear();
@@ -2240,15 +2259,21 @@ describe('InfraDataController.import/export preserves every data-DB table', () =
     expect(result.warnings).toEqual([]);
     expect(result.counts).toMatchObject({ chatArchiveConsents: 1, authorizedMessageSnapshots: 1 });
     await expect(consentRepo.findOneByOrFail({ id: 'consent-1' })).resolves.toMatchObject({
-      sessionId: 's1', chatId: '628111@c.us', retentionDays: 30, revokedAt: null,
+      sessionId: 's1',
+      chatId: '628111@c.us',
+      retentionDays: 30,
+      revokedAt: null,
       participants: expect.arrayContaining([
         expect.objectContaining({ participantId: '628111@c.us' }),
         expect.objectContaining({ participantId: '628222@c.us' }),
       ]),
     });
     await expect(snapshotRepo.findOneByOrFail({ id: 'snapshot-1' })).resolves.toMatchObject({
-      chatId: '628111@c.us', waMessageId: 'wa-synthetic-1', kind: 'edit',
-      body: 'synthetic prior text', metadata: { synthetic: true },
+      chatId: '628111@c.us',
+      waMessageId: 'wa-synthetic-1',
+      kind: 'edit',
+      body: 'synthetic prior text',
+      metadata: { synthetic: true },
     });
   });
 
