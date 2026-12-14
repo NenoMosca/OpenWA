@@ -34,8 +34,6 @@ jobs:
     name: Build and smoke-test Windows x64 package
     runs-on: windows-2022
     timeout-minutes: 90
-    env:
-      PUPPETEER_CACHE_DIR: ${{ runner.temp }}\openwa-puppeteer
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -49,6 +47,8 @@ jobs:
             dashboard/package-lock.json
 
       - name: Install dependencies and browser
+        env:
+          PUPPETEER_CACHE_DIR: ${{ runner.temp }}\openwa-puppeteer
         run: npm ci
 
       - name: Build API and dashboard
@@ -62,6 +62,8 @@ jobs:
         run: choco install innosetup --yes --no-progress
 
       - name: Assemble isolated Windows payload
+        env:
+          PUPPETEER_CACHE_DIR: ${{ runner.temp }}\openwa-puppeteer
         shell: pwsh
         run: ./windows/build-package.ps1
 
