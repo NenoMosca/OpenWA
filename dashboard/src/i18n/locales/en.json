@@ -381,6 +381,24 @@
       "noDateHits": "No loaded messages on that day",
       "notLoaded": "Older than the messages loaded in this chat. Scroll up in the chat to load older messages.",
       "open": "Search in chat"
+    },
+    "archiveConsent": {
+      "active": "Authorized archive active",
+      "manage": "Archive consent",
+      "title": "Authorized chat archive",
+      "description": "This authorization applies only to this exact chat: {{chatId}}.",
+      "instructions": "Record explicit consent from every participant. Enter the exact participant ID, consent time in ISO 8601, and a short evidence description on each line. Do not include message content. The selected retention period is shown below; revoking consent erases the archive. This record is an operator attestation; OpenWA does not verify the identity of people who consented or check the current participant roster automatically. Confirm that every current participant has authorized the archive.",
+      "participants": "Participant approvals",
+      "format": "participant JID | ISO timestamp | evidence description",
+      "save": "Save consent",
+      "revoke": "Revoke and erase archive",
+      "retention": "Text history is retained for {{days}} days.",
+      "history": "Authorized history ({{count}})",
+      "deletedVersion": "Text captured before deletion",
+      "editedVersion": "Earlier version {{version}}",
+      "downloadMedia": "Download authorized media",
+      "retentionDays": "Retention period (days)",
+      "retentionRange": "Enter a whole number from 1 to 365 days."
     }
   },
   "errorBoundary": {

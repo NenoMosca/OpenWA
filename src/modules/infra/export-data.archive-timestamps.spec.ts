@@ -22,6 +22,8 @@ import { StatusUpdate } from '../status-store/entities/status-update.entity';
 import { SendIdempotencyKey } from '../message/entities/send-idempotency-key.entity';
 import { AutomationRule } from '../automation/entities/automation-rule.entity';
 import { PacingChatSpelling } from '../message/entities/pacing-chat-spelling.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 
 /**
  * What docs/14 (Timestamps travel as UTC) says a SQLite-made archive holds, checked against an export from
@@ -65,6 +67,8 @@ describe('a SQLite-made export archive', () => {
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         SendIdempotencyKey,
       ],
       migrations: migrations as never,

@@ -1431,20 +1431,21 @@ Get persisted message history for a session from the local DB (paginated, filter
 
 **Query parameters**
 
-| Name        | Type    | Required | Default   | Description                                                                                                                                                                                                                             |
-| ----------- | ------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| chatId      | string  | No       | —         | Filter by chat ID. Matched across `@c.us` / `@s.whatsapp.net` dialects via the lid-mapping table. Required for a key restricted to selected chats.                                                                                      |
-| from        | string  | No       | —         | Filter by sender; matches `from` or a group message's `author`. A phone also matches any lid that resolves to it.                                                                                                                       |
-| limit       | integer | No       | 50        | Clamped to `[1,100]`; a non-finite value falls back to 50.                                                                                                                                                                              |
-| offset      | integer | No       | 0         | Clamped to `>=0` and capped at `9007199254740991`, which returns an empty page; a non-finite value falls back to 0.                                                                                                                     |
-| after       | string  | No       | —         | Keyset cursor: the `id` of the last message of the previous page. Anchors the window to a row rather than a count, so a message arriving mid-walk cannot shift it. Takes precedence over `offset`. Unknown in this session gives `400`. |
-| inlineMedia | boolean | No       | true      | Set `false` (or `0`) to omit every inline media payload, leaving each row's `{ omitted, sizeBytes }` marker and the media endpoint. The budget below is per response, so a paged walk pulls it afresh on every page.                    |
-| messageId   | string  | No       | (none)    | Exact WhatsApp message reference within the session and optional chat filter.                                                                                                                                                           |
-| since       | number  | No       | (none)    | Inclusive lower message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
-| until       | number  | No       | (none)    | Exclusive upper message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
-| direction   | string  | No       | (none)    | `incoming` or `outgoing`.                                                                                                                                                                                                               |
-| type        | string  | No       | (none)    | Exact stored type token, such as `text`, `image` or `voice`; no search text required.                                                                                                                                                   |
-| orderBy     | string  | No       | createdAt | Newest first by ingestion time (`createdAt`) or message time (`timestamp`).                                                                                                                                                             |
+| Name                     | Type    | Required | Default   | Description                                                                                                                                                                                                                             |
+| ------------------------ | ------- | -------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| chatId                   | string  | No       | —         | Filter by chat ID. Matched across `@c.us` / `@s.whatsapp.net` dialects via the lid-mapping table. Required for a key restricted to selected chats.                                                                                      |
+| from                     | string  | No       | —         | Filter by sender; matches `from` or a group message's `author`. A phone also matches any lid that resolves to it.                                                                                                                       |
+| limit                    | integer | No       | 50        | Clamped to `[1,100]`; a non-finite value falls back to 50.                                                                                                                                                                              |
+| offset                   | integer | No       | 0         | Clamped to `>=0` and capped at `9007199254740991`, which returns an empty page; a non-finite value falls back to 0.                                                                                                                     |
+| after                    | string  | No       | —         | Keyset cursor: the `id` of the last message of the previous page. Anchors the window to a row rather than a count, so a message arriving mid-walk cannot shift it. Takes precedence over `offset`. Unknown in this session gives `400`. |
+| inlineMedia              | boolean | No       | true      | Set `false` (or `0`) to omit every inline media payload, leaving each row's `{ omitted, sizeBytes }` marker and the media endpoint. The budget below is per response, so a paged walk pulls it afresh on every page.                    |
+| includeAuthorizedHistory | boolean | No       | false     | Set `true` to attach unexpired edit/deletion snapshots for this exact chat while participant consent is active. Storage paths and media bytes are never included.                                                                       |
+| messageId                | string  | No       | (none)    | Exact WhatsApp message reference within the session and optional chat filter.                                                                                                                                                           |
+| since                    | number  | No       | (none)    | Inclusive lower message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
+| until                    | number  | No       | (none)    | Exclusive upper message-time bound, Unix epoch milliseconds.                                                                                                                                                                            |
+| direction                | string  | No       | (none)    | `incoming` or `outgoing`.                                                                                                                                                                                                               |
+| type                     | string  | No       | (none)    | Exact stored type token, such as `text`, `image` or `voice`; no search text required.                                                                                                                                                   |
+| orderBy                  | string  | No       | createdAt | Newest first by ingestion time (`createdAt`) or message time (`timestamp`).                                                                                                                                                             |
 
 Time bounds accept decimal or scientific notation from 0 to 9007199254740991 milliseconds. Blank, malformed, non-finite, unsafe or reversed bounds return `400`. They compare against stored whole-second message times, with `since` inclusive and `until` exclusive. `orderBy=timestamp` uses the message UUID as its tie-breaker and excludes unknown message times. Without these options, ingestion-time ordering and existing stored rows are preserved.
 
@@ -1499,6 +1500,43 @@ For messages whose edits the gateway observes, `metadata.edited` is `true`. An e
 
 A blank `after` is treated as absent, the way a blank `limit` or `offset` already is, so a client
 templating a cursor it has not got yet keeps the unfiltered first page rather than a `400`.
+
+#### Authorized edit and deletion history
+
+The archive is disabled unless an operator records participant approvals for one exact session and chat. It stores previous message text separately from the ordinary message row; the normal revoke tombstone and content scrubbing remain in effect. When `includeAuthorizedHistory=true` is supplied on `GET /api/sessions/:sessionId/messages`, each matching message may include an ordered `authorizedHistory` list. The list exposes the saved text and a `mediaAvailable` boolean only; it never includes storage keys or media bytes. Archived media is downloaded through the message media route below while the exact chat consent remains active and the snapshot has not expired.
+
+The dashboard stores an operator attestation: OpenWA does not verify the identity of each consenting participant or automatically compare the recorded list with the current WhatsApp roster. The operator must verify that every current participant approved the archive. This feature does not capture view-once media, media bytes that were not stored by the normal media path, or messages from before it was enabled.
+
+#### GET /api/sessions/:sessionId/chats/archive-consent
+
+Returns the consent for that exact session/chat pair, or `null`. It requires `messages:read`; chat-restricted keys must be authorized for the named chat.
+
+#### PUT /api/sessions/:sessionId/chats/archive-consent
+
+Records approvals for an exact chat. It requires operator role and `chats:manage` capability. `participants` is a list of at least two unique JIDs, each with an ISO 8601 `consentedAt` time and short `evidence` description; wildcards are rejected. `retentionDays` is optional and defaults to 30, bounded from 1 to 365 days. Example:
+
+```json
+{
+  "chatId": "15550001111@c.us",
+  "participants": [
+    {
+      "participantId": "15550001111@c.us",
+      "consentedAt": "2026-12-01T12:00:00Z",
+      "evidence": "signed consent record held locally"
+    },
+    {
+      "participantId": "15550002222@c.us",
+      "consentedAt": "2026-12-01T12:05:00Z",
+      "evidence": "signed consent record held locally"
+    }
+  ],
+  "retentionDays": 30
+}
+```
+
+#### DELETE /api/sessions/:sessionId/chats/archive-consent
+
+Takes `{ "chatId": "..." }`, requires operator role and `chats:manage`, revokes that exact authorization, deletes its text snapshots and attempts to delete their archived media. If a file store is temporarily unavailable, the private media route still denies access and cleanup retries through retention/orphan maintenance.
 
 #### GET /api/sessions/:sessionId/messages/:chatId/history
 
@@ -1745,9 +1783,10 @@ archive. On whatsapp-web.js the own-send echo downloads the media of every messa
 sends, a URL-based one included, and when the echo row is written first its bytes are kept, so the
 route can answer `200` or `404` for the same kind of send.
 
-The inline fallback also keeps an inbound message's media downloadable after
+The inline fallback also keeps an inbound message's media downloadable after the global
 `CHAT_MEDIA_ARCHIVE_TTL_DAYS` retention purges the archived file, since retention leaves the inline
-copy in place.
+copy in place. Authorized snapshots may keep an already archived media object for the same finite
+consent window; revoking consent removes its reference and attempts immediate deletion.
 
 **Archive-only storage (`MESSAGE_INLINE_MEDIA=archive`).** By default an archived file is a second
 copy: the row keeps its inline base64 too. Setting `MESSAGE_INLINE_MEDIA=archive` (it needs
@@ -1760,7 +1799,8 @@ What it does not cover: media over `CHAT_MEDIA_ARCHIVE_MAX_BYTES` is
 not archived and stays inline; a row without a WhatsApp message ID keeps its inline bytes;
 outbound media is archived (and replaced) only with
 `CHAT_MEDIA_ARCHIVE_OUTBOUND=true`; rows stored before the switch keep their inline copy. Two
-consequences to weigh before enabling it: with a non-zero `CHAT_MEDIA_ARCHIVE_TTL_DAYS`, retention
+consequences to weigh before enabling it: after the exact-chat consent expires (or the shorter non-zero
+`CHAT_MEDIA_ARCHIVE_TTL_DAYS`), retention
 now removes the only copy, after which this route answers `404` and the row no longer carries
 `archived: true` (rows purged by an earlier release keep the marker with `mediaPath` null); and a database export no longer
 carries those bytes, so back up the media store alongside the database. Webhook payloads carry the
@@ -6256,7 +6296,7 @@ Request a graceful server restart, optionally orchestrating Docker profiles (add
 
 #### GET /api/infra/export-data
 
-Export every row of the 17 migration tables from the Data DB as one JSON document. Read-only, and a point-in-time copy: every row is read from one snapshot of the database, taken no later than `exportedAt`, so nothing committed after that instant is in the archive and no session is in it without its rows. Each table is read in batches of at most 500 rows. `messages` and `message_batches` are read as ids and payload sizes first (1,000 at a time), then as full rows in chunks of at most 200 rows and max(`EXPORT_INLINE_MEDIA_BUDGET_BYTES`, 1 MiB) of stored payload each (a larger single row is read on its own). Before the first row is sent, the rows whose payload column is not empty are read newest-first and each chunk's payloads are dropped against the budget below before the next is read; the keys for that are held 100,000 at a time and read again for every further 100,000 such rows. Each table is then written in the order the database returns its rows. A row that carries a payload and kept none of it is read a second time there; every other row is read once.
+Export every row of the 19 migration tables from the Data DB as one JSON document. Read-only, and a point-in-time copy: every row is read from one snapshot of the database, taken no later than `exportedAt`, so nothing committed after that instant is in the archive and no session is in it without its rows. Each table is read in batches of at most 500 rows. `messages` and `message_batches` are read as ids and payload sizes first (1,000 at a time), then as full rows in chunks of at most 200 rows and max(`EXPORT_INLINE_MEDIA_BUDGET_BYTES`, 1 MiB) of stored payload each (a larger single row is read on its own). Before the first row is sent, the rows whose payload column is not empty are read newest-first and each chunk's payloads are dropped against the budget below before the next is read; the keys for that are held 100,000 at a time and read again for every further 100,000 such rows. Each table is then written in the order the database returns its rows. A row that carries a payload and kept none of it is read a second time there; every other row is read once.
 
 The snapshot depends on the database. PostgreSQL: one `REPEATABLE READ`, `READ ONLY` transaction, open for as long as the download takes. SQLite in WAL mode (the default): a second, read-only connection on a worker thread, holding one read transaction, so reading a large history from a slow disk does not hold the gateway; the gateway goes on writing, and the write-ahead log cannot be checkpointed past the snapshot until the download ends, so it grows by what is written meanwhile: 288 MB, measured, over a 32-second download during which 66,000 messages were written. After the download the log is checkpointed and written again from its start, and the second commit after that cuts the file back to 64 MiB (`journal_size_limit`); with no write after the download it keeps its size until the next ones, or until the gateway stops cleanly. SQLite with `SQLITE_JOURNAL_MODE=DELETE`: a copy of the database, written beside it as `openwa-export-snapshot-<uuid>.sqlite` a few megabytes at a time (fewer while the disk is slow), read on the worker thread, and removed when the download ends (a copy left by a crash is removed at the next boot). The copy needs as much free space as the database, and leaves a tenth of the database or 256 MiB, whichever is larger, free beside it for the database to go on writing; an export that has no room for both answers `507`.
 
@@ -6278,7 +6318,7 @@ The document is streamed. It goes out in pieces of about 64 KiB while the rows a
 >
 > This bounds the media, not the export — a large enough text-only history still exceeds the import limit, because every row costs a few hundred bytes of scaffolding whatever was said. For a backup that keeps everything, use `scripts/backup.sh`: it snapshots the database file itself (and `pg_dump`s Postgres), so inline media rides along regardless of this budget.
 
-The migration set (`MigrationTables`) is, in payload-key order: `sessions`, `webhooks`, `messages`, `messageBatches`, `templates`, `baileysStoredMessages`, `lidMappings`, `chatStates`, `pluginInstances`, `conversationMappings`, `ingressEvents`, `webhookDeliveryFailures`, `webhookOutboxEvents`, `integrationDeliveryFailures`, `statusUpdates`, `automationRules`, `pacingChatSpellings`.
+The migration set (`MigrationTables`) is, in payload-key order: `sessions`, `webhooks`, `messages`, `messageBatches`, `templates`, `baileysStoredMessages`, `lidMappings`, `chatStates`, `pluginInstances`, `conversationMappings`, `ingressEvents`, `webhookDeliveryFailures`, `webhookOutboxEvents`, `integrationDeliveryFailures`, `statusUpdates`, `automationRules`, `pacingChatSpellings`, `chatArchiveConsents`, `authorizedMessageSnapshots`.
 
 **Response** `200`
 
@@ -6318,7 +6358,9 @@ The migration set (`MigrationTables`) is, in payload-key order: `sessions`, `web
     "integrationDeliveryFailures": [],
     "statusUpdates": [],
     "automationRules": [],
-    "pacingChatSpellings": []
+    "pacingChatSpellings": [],
+    "chatArchiveConsents": [],
+    "authorizedMessageSnapshots": []
   },
   "counts": {
     "sessions": 1,
@@ -6337,7 +6379,9 @@ The migration set (`MigrationTables`) is, in payload-key order: `sessions`, `web
     "integrationDeliveryFailures": 0,
     "statusUpdates": 0,
     "automationRules": 0,
-    "pacingChatSpellings": 0
+    "pacingChatSpellings": 0,
+    "chatArchiveConsents": 0,
+    "authorizedMessageSnapshots": 0
   },
   "skippedTables": [],
   "omittedInlineMedia": { "messages": 0, "messageBatches": 0 }
@@ -6346,7 +6390,7 @@ The migration set (`MigrationTables`) is, in payload-key order: `sessions`, `web
 
 Rows are raw DB column shapes (e.g. `messageBatches` rows use snake_case columns: `batch_id`, `session_id`, `current_index`, `created_at`, …). **`webhooks` rows omit `secret` and `headers`** (webhook credentials are excluded from backups; they restore as `null`/`{}`). **`pluginInstances` rows redact `secret`, `verifyToken`, and `secret: true` config keys by default** (if the plugin manifest or config schema is unavailable, `config` is omitted rather than exported unredacted), and restored redacted instances are disabled with freshly generated secrets until reconfigured; pass `?includePluginSecrets=true` when migrating plugin credentials and treat the resulting payload as a credential dump. **`sessions` rows have any `user:pass` stripped from `proxyUrl`** (a value that does not parse as a URL exports as `null`), so a restored authenticated proxy reads `hasCredentials: false` and fails on the session's next start until the credentials are re-entered with `PATCH /api/sessions/:sessionId/proxy`. On Postgres the generated `body_ts` FTS column is stripped from `messages` so archives stay dialect-neutral.
 
-`sessions`/`webhooks` are queried directly, so a hard DB error there fails the export. The other 14 are queried tolerantly: a _genuinely missing_ table (an older DB that has not run the migration) exports as `[]` and its name is listed in `skippedTables`; any other error (lock, I/O, timeout) fails the export rather than reporting the table as empty. Check `skippedTables` before restoring — a skipped table is "not migrated yet", not "exported empty".
+`sessions`/`webhooks` are queried directly, so a hard DB error there fails the export. The other 16 are queried tolerantly: a _genuinely missing_ table (an older DB that has not run the migration) exports as `[]` and its name is listed in `skippedTables`; any other error (lock, I/O, timeout) fails the export rather than reporting the table as empty. Check `skippedTables` before restoring — a skipped table is "not migrated yet", not "exported empty".
 
 `omittedInlineMedia` counts, per table, the inline media payloads the `EXPORT_INLINE_MEDIA_BUDGET_BYTES` budget dropped. Zeroes mean everything fitted; an archive with a non-zero count still restores, but those rows come back without their media.
 
@@ -6358,7 +6402,7 @@ Rows are raw DB column shapes (e.g. `messageBatches` rows use snake_case columns
 
 Replace all Data DB rows with the supplied export. **Destructive and transactional (all-or-nothing).**
 
-> **The replace covers all 17 migration tables, not just the ones you send.** Inside the transaction every table in the migration set is emptied first and only then re-populated from the payload, so a table you omit ends up **empty**, not untouched. Always restore a payload produced by `GET /api/infra/export-data` of the same or a newer build — a hand-built body carrying only a subset silently wipes the rest.
+> **The replace covers all 19 migration tables, not just the ones you send.** Inside the transaction every table in the migration set is emptied first and only then re-populated from the payload, so a table you omit ends up **empty**, not untouched. Always restore a payload produced by `GET /api/infra/export-data` of the same or a newer build — a hand-built body carrying only a subset silently wipes the rest.
 
 **Auth:** API key (ADMIN) with no `allowedSessions`, `allowedChats` or `deniedPermissions`
 
@@ -6370,7 +6414,7 @@ Replace all Data DB rows with the supplied export. **Destructive and transaction
 | `tables.sessions`             | `SessionRow[]`      | No       | Inserted first; a row whose `id` or `name` is not a safe directory name refuses the whole restore before any engine is stopped or the transaction opens (`imported:false`, the row named in `warnings`; see the orphan-engine pre-flight below). An ACTIVE status in the backup (`ready`, `initializing`, ...) describes the source host's engines: restored as `disconnected` (a notice counts them), unless the session is held by a live peer whose claim the import preserves |
 | `tables.webhooks`             | `WebhookRow[]`      | No       | Export rows omit `secret`/`headers`; an absent key restores as `null`/`{}`                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `tables.messageBatches`       | `MessageBatchRow[]` | No       | snake_case columns                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `tables.*` (the remaining 13) | `Row[]`             | No       | Same keys as the export; an omitted table restores **zero** rows into an emptied table                                                                                                                                                                                                                                                                                                                                                                                            |
+| `tables.*` (the remaining 15) | `Row[]`             | No       | Same keys as the export; an omitted table restores **zero** rows into an emptied table                                                                                                                                                                                                                                                                                                                                                                                            |
 | `stopOrphans`                 | boolean             | No       | Stop the running engines for sessions the backup does not contain, inside this request and before the replace (best-effort, time-bounded per engine). Preferred over `force`                                                                                                                                                                                                                                                                                                      |
 | `force`                       | boolean             | No       | Legacy escape hatch: proceed despite orphaned engines and leave them running until a process restart (`restartRequired: true`)                                                                                                                                                                                                                                                                                                                                                    |
 
@@ -6408,7 +6452,9 @@ Replace all Data DB rows with the supplied export. **Destructive and transaction
     "integrationDeliveryFailures": [],
     "statusUpdates": [],
     "automationRules": [],
-    "pacingChatSpellings": []
+    "pacingChatSpellings": [],
+    "chatArchiveConsents": [],
+    "authorizedMessageSnapshots": []
   },
   "stopOrphans": true
 }
@@ -6436,7 +6482,9 @@ Replace all Data DB rows with the supplied export. **Destructive and transaction
     "integrationDeliveryFailures": 0,
     "statusUpdates": 0,
     "automationRules": 0,
-    "pacingChatSpellings": 0
+    "pacingChatSpellings": 0,
+    "chatArchiveConsents": 0,
+    "authorizedMessageSnapshots": 0
   },
   "warnings": [],
   "notices": [
@@ -6455,7 +6503,7 @@ Replace all Data DB rows with the supplied export. **Destructive and transaction
 
 Because that pre-flight runs _before_ the transaction, its teardown is not covered by the rollback. A response with `imported:false`, and a `409` raised once the pre-flight has run (`IMPORT_NESTED_TRANSACTION`, `IMPORT_SESSION_DELETE_RUNNING`), therefore still reports the engines it really stopped (`orphanedEngines`, `stoppedOrphanEngines`, `failedOrphanEngines`; such a `409` names in `notices` any start or relaunch the stop cancelled), and `restartRequired` on that path means only that a teardown **failed** — a cleanly stopped orphan leaves its session row intact (restart it with `POST /sessions/{sessionId}/start`), and an engine `force` left running was never orphaned after all, since the data that would have orphaned it was not replaced.
 
-Inside the transaction every migration table is emptied. `webhooks` and `sessions` are DELETEd directly, so a missing table there fails the restore; the other 15 go through a tolerant helper where a _genuinely missing_ table is skipped. Any other DELETE failure propagates to the rollback. Rows are then re-inserted, sessions first. JSON object/array fields are auto-stringified before insert, and the Postgres-form `$N` placeholders are rewritten for SQLite. Two guards return `imported:false` after a rollback: any `warnings`, and a payload that holds rows but restores **zero** of them (a wrong backup would otherwise commit a silent wipe — the response then carries `Backup contained no rows to restore; refused to replace existing data. Check the file.`). On commit the lid→phone mirror is reloaded from the restored rows.
+Inside the transaction every migration table is emptied. `webhooks` and `sessions` are DELETEd directly, so a missing table there fails the restore; the other 17 go through a tolerant helper where a _genuinely missing_ table is skipped. Any other DELETE failure propagates to the rollback. Rows are then re-inserted, sessions first. JSON object/array fields are auto-stringified before insert, and the Postgres-form `$N` placeholders are rewritten for SQLite. Two guards return `imported:false` after a rollback: any `warnings`, and a payload that holds rows but restores **zero** of them (a wrong backup would otherwise commit a silent wipe — the response then carries `Backup contained no rows to restore; refused to replace existing data. Check the file.`). On commit the lid→phone mirror is reloaded from the restored rows.
 
 On commit, plugin instance bindings are also re-applied: a session bound only by an enabled instance the backup lacks, restores disabled or binds to another session, is dropped from that plugin's active sessions and its per-session config is cleared, and once no restored instance binds it, enabled or not, the chats the plugin had taken over there are handed back as §6.4.17 describes; then every restored enabled instance is bound again, and a restored takeover on a session its plugin no longer runs on, no restored instance binds and no other node holds on a live lease is handed back too. Sessions activated through `PUT /api/plugins/:id/sessions` with no instance behind them are left alone. A plugin with no recorded activation on this host, such as one installed just before the restore, runs on every session, unless it had an enabled all-sessions instance and the backup restores none enabled: it then runs only on the sessions its restored enabled instances bind, as after deleting its all-sessions instances. Narrow it with `PUT /api/plugins/:id/sessions`. If that re-sync fails, or the restore drops, changes or adds the scope or config of an enabled instance of a plugin that is installed but not loaded, which the re-sync cannot reach, the import still commits, with a notice naming the cause and `restartRequired: true`. A restart re-applies the restored enabled instances but does not retire a binding the restore dropped, so check each plugin, once it is loaded, with `GET /api/plugins/:id` and correct it with `PUT /api/plugins/:id/sessions` and, for a session's config, `PUT /api/plugins/:id/config/:sessionId` with `{"config": {}}`, as the notice says. A session-wide (wildcard) instance's config was merged into the plugin's base config when it was bound. On commit, a restore retracts the secret fields that a wildcard instance it drops, disables, re-scopes or rolls back had contributed, and leaves that instance's other keys in place; overwrite those with `PUT /api/plugins/:id/config`. If the re-sync fails, or the plugin is not loaded, the secrets stay in the base config until they are removed the same way.
 

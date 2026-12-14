@@ -93,6 +93,9 @@ const MAPPINGS = {
     BulkMessageItem: 'BulkMessageItemDto',
     BulkMessageResponse: 'BulkMessageResponseDto',
     CallLinkResponse: 'CallLinkResponseDto',
+    ParticipantArchiveConsentRequest: 'ParticipantArchiveConsentDto',
+    SetChatArchiveConsentRequest: 'SetChatArchiveConsentDto',
+    RevokeChatArchiveConsentRequest: 'RevokeChatArchiveConsentDto',
     ChatHistoryMessage: 'ChatHistoryMessageDto',
     ChatSummary: 'ChatSummaryDto',
     CreateCallLinkRequest: 'CreateCallLinkDto',
@@ -244,11 +247,11 @@ const MAPPINGS = {
  * not: a floor left below its mapping let that many pairs be dropped with nothing failing.
  */
 const MINIMUM_MAPPED = {
-  'sdk/javascript/src/types.ts': 126,
+  'sdk/javascript/src/types.ts': 129,
   'dashboard/src/services/api.ts': 22,
-  'sdk/python/openwa/types.py': 137,
-  'sdk/go': 138,
-  'sdk/java': 143,
+  'sdk/python/openwa/types.py': 140,
+  'sdk/go': 141,
+  'sdk/java': 146,
 };
 
 /** Known drift, deliberately not gated yet — each line is a to-adjudicate follow-up. */
@@ -402,6 +405,9 @@ const PYTHON_MAPPING = {
   BulkMessageItem: 'BulkMessageItemDto',
   BulkMessageResponse: 'BulkMessageResponseDto',
   CallLinkResponse: 'CallLinkResponseDto',
+  ParticipantArchiveConsentRequest: 'ParticipantArchiveConsentDto',
+  SetChatArchiveConsentRequest: 'SetChatArchiveConsentDto',
+  RevokeChatArchiveConsentRequest: 'RevokeChatArchiveConsentDto',
   ChatHistoryMessage: 'ChatHistoryMessageDto',
   ChatSummary: 'ChatSummaryDto',
   CreateCallLinkRequest: 'CreateCallLinkDto',
@@ -543,6 +549,9 @@ const GO_MAPPING = {
   BulkMessageItem: 'BulkMessageItemDto',
   BulkMessageResponse: 'BulkMessageResponseDto',
   CallLinkResponse: 'CallLinkResponseDto',
+  ParticipantArchiveConsentRequest: 'ParticipantArchiveConsentDto',
+  SetChatArchiveConsentRequest: 'SetChatArchiveConsentDto',
+  RevokeChatArchiveConsentRequest: 'RevokeChatArchiveConsentDto',
   ChatHistoryMessage: 'ChatHistoryMessageDto',
   ChatSummary: 'ChatSummaryDto',
   CreateCallLinkRequest: 'CreateCallLinkDto',
@@ -687,6 +696,9 @@ const JAVA_MAPPING = {
   BulkMessageItem: 'BulkMessageItemDto',
   BulkMessageResponse: 'BulkMessageResponseDto',
   CallLinkResponse: 'CallLinkResponseDto',
+  ParticipantArchiveConsentRequest: 'ParticipantArchiveConsentDto',
+  SetChatArchiveConsentRequest: 'SetChatArchiveConsentDto',
+  RevokeChatArchiveConsentRequest: 'RevokeChatArchiveConsentDto',
   ChatHistoryMessage: 'ChatHistoryMessageDto',
   ChatSummary: 'ChatSummaryDto',
   CreateCallLinkRequest: 'CreateCallLinkDto',

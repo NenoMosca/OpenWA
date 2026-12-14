@@ -1,12 +1,13 @@
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
-import { In, IsNull, Not, Repository } from 'typeorm';
+import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 import { payloadRuns } from '../../common/utils/batched-prune';
 import { warmFind, warmQuery } from '../../database/off-thread-reads';
 import { createHash, randomUUID } from 'crypto';
 import { Message } from '../message/entities/message.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { updateMessageMetadata } from '../message/message-metadata';
 import { StorageService } from '../../common/storage/storage.service';
 import { sweepOrphanedFiles } from '../../common/storage/orphan-sweep';
@@ -15,6 +16,7 @@ import { startGuardedInterval } from '../../common/utils/guarded-interval';
 import { extFromMimetype } from '../../common/media/mime-ext';
 import { createLogger } from '../../common/services/logger.service';
 import { SHUTDOWN_MAINTENANCE_WAIT_MS } from '../../common/services/shutdown-budget';
+import { ChatArchiveService } from './chat-archive.service';
 
 const ARCHIVE_CONCURRENCY = 4;
 const MAX_SQLITE_INLINE_CAS_CHARS = 65_536;
@@ -82,6 +84,7 @@ interface InlineMedia {
   data?: string;
   omitted?: boolean;
   sizeBytes?: number;
+  viewOnce?: boolean;
 }
 
 /**
@@ -96,11 +99,10 @@ interface InlineMedia {
  * the way leaves the inline copy, so the mode can lose a saving but never the media.
  *
  * Two recurring sweeps run regardless of that flag, which gates the writer rather than the store: a
- * retention purge (when `CHAT_MEDIA_ARCHIVE_TTL_DAYS` is non-zero) that clears files past their TTL
- * along with the columns pointing at them, and an hourly reconciliation sweep that reaps files no
- * row references — the crash leftovers of the narrow window between a file write and its row
- * update. Files and pointers written while the flag was on outlive it being turned off, so the
- * maintenance they need does not stop with the writer.
+ * retention purge that clears files after their exact-chat consent expires (or the shorter global
+ * `CHAT_MEDIA_ARCHIVE_TTL_DAYS`), and an hourly reconciliation sweep that reaps files neither a
+ * message nor an authorized text snapshot references. Files and pointers written while the flag
+ * was on outlive it being turned off, so the maintenance they need does not stop with the writer.
  */
 @Injectable()
 export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
@@ -123,6 +125,10 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
     private readonly repository: Repository<Message>,
     private readonly storageService: StorageService,
     private readonly configService: ConfigService,
+    @Optional() private readonly chatArchive?: ChatArchiveService,
+    @Optional()
+    @InjectRepository(AuthorizedMessageSnapshot, 'data')
+    private readonly snapshotRepository?: Repository<AuthorizedMessageSnapshot>,
   ) {}
 
   get enabled(): boolean {
@@ -204,15 +210,16 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
    * Never throws: archiving is a side benefit of receiving a message, and a storage hiccup must not
    * surface on the receive path. Returns the storage key when a file was written.
    */
-  async archive(row: Pick<Message, 'id' | 'sessionId' | 'metadata' | 'mediaPath'>): Promise<string | null> {
+  async archive(row: Pick<Message, 'id' | 'sessionId' | 'chatId' | 'metadata' | 'mediaPath'>): Promise<string | null> {
     if (!this.enabled || this.closed) return null;
+    if (!this.chatArchive) return null;
     // Outbound rows have two possible writers (the REST/bulk persist and the engine echo), so the
     // same row can reach here twice. A second write would leave the first file referenced by
     // nothing but still inside the grace window — work and storage for no gain.
     if (row.mediaPath) return null;
 
     const media = (row.metadata as { media?: InlineMedia } | null | undefined)?.media;
-    if (!media?.data || media.omitted || !media.mimetype) return null;
+    if (!media?.data || media.omitted || media.viewOnce === true || !media.mimetype) return null;
     // A URL-based send stores the URL STRING as `data`, not bytes. `Buffer.from(url, 'base64')`
     // does not throw — it yields ~18 bytes of noise — and the read endpoint consults the archive
     // BEFORE the inline copy, so archiving one would serve garbage in place of the correct 404.
@@ -225,15 +232,17 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
     if (sizeBytes > maxBytes) return null;
 
     const admittedMedia = { ...media, data: media.data, mimetype: media.mimetype };
-    return this.trackMaintenance(
-      (async () => {
-        try {
-          return await this.archiveLimiter.run(() => this.archiveAdmitted(row, admittedMedia));
-        } catch (error) {
-          if (error instanceof Error && error.message === 'ConcurrencyLimiter closed') return null;
-          throw error;
-        }
-      })(),
+    return this.chatArchive.withActiveConsent(row.sessionId, row.chatId, () =>
+      this.trackMaintenance(
+        (async () => {
+          try {
+            return await this.archiveLimiter.run(() => this.archiveAdmitted(row, admittedMedia));
+          } catch (error) {
+            if (error instanceof Error && error.message === 'ConcurrencyLimiter closed') return null;
+            throw error;
+          }
+        })(),
+      ),
     );
   }
 
@@ -432,6 +441,7 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
     const row = await this.repository.findOne({ where: { sessionId, chatId: In(chatIds), waMessageId } });
     // A revoked row serves nothing, whatever pointer it still holds.
     if (!row?.mediaPath || !row.mediaMimetype || row.type === 'revoked') return null;
+    if (!this.chatArchive || !(await this.chatArchive.isAuthorized(sessionId, row.chatId))) return null;
     return { path: row.mediaPath, mimetype: row.mediaMimetype };
   }
 
@@ -450,13 +460,12 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
 
   private async runPurgeExpired(now: number): Promise<number> {
     const ttlDays = this.configService.get<number>('chatMedia.ttlDays', 0);
-    if (ttlDays <= 0 || this.closed) return 0; // 0 = keep forever
-
-    const cutoff = new Date(now - ttlDays * 24 * 60 * 60 * 1000);
+    if (this.closed) return 0;
     let cleared = 0;
+    const retentionCache = new Map<string, Promise<number | null>>();
 
-    // Batched, not one pass. The archive's default TTL is 0 (keep forever), so the first run after
-    // an operator sets a retention can face an arbitrarily large backlog. Unbatched that backlog
+    // Batched, not one pass. Legacy files with no active consent are expired immediately; when an
+    // operator grants consent after a large backlog, bounded batches keep each run finite. Unbatched that backlog
     // broke three ways at once: tens of thousands of concurrent deletes, and a single
     // `UPDATE ... WHERE id IN (...)` past the driver's bind-parameter ceiling (SQLite 32766, Postgres
     // 65535) that throws AFTER the files are already gone, leaving rows pointing at deleted files and
@@ -477,22 +486,59 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
       if (this.closed) break;
       const qb = this.repository
         .createQueryBuilder('m')
-        .select(['m.id', 'm.mediaPath'])
-        .where('m.mediaPath IS NOT NULL')
-        .andWhere('m.createdAt < :cutoff', { cutoff });
+        .select(['m.id', 'm.mediaPath', 'm.createdAt', 'm.sessionId', 'm.chatId'])
+        .where('m.mediaPath IS NOT NULL');
       if (after) qb.andWhere('m.id > :after', { after });
       const walk = qb.orderBy(isSqlite ? '+m.id' : 'm.id', 'ASC').limit(PURGE_BATCH_SIZE);
       // A row keeps its media inline ahead of its archive pointer, so the pointer is read past all of it: from a reader
       // thread first, as are the clearing statements below.
       await warmQuery(walk);
       if (this.closed) break;
-      const expired = await walk.getMany();
-      if (expired.length === 0) break;
-      after = expired[expired.length - 1].id;
+      const archivedRows = await walk.getMany();
+      if (archivedRows.length === 0) break;
+      after = archivedRows[archivedRows.length - 1].id;
+      const expired: typeof archivedRows = [];
+      for (const row of archivedRows) {
+        const cacheKey = `${row.sessionId}\0${row.chatId}`;
+        let retention = retentionCache.get(cacheKey);
+        if (!retention) {
+          retention = this.chatArchive?.retentionDays(row.sessionId, row.chatId) ?? Promise.resolve(null);
+          retentionCache.set(cacheKey, retention);
+        }
+        const consentDays = await retention;
+        // Missing or revoked consent means no ongoing authorization to retain the media. An
+        // operator configured TTL can further shorten, but never lengthen, the consent period.
+        const effectiveDays = consentDays == null ? 0 : ttlDays > 0 ? Math.min(ttlDays, consentDays) : consentDays;
+        if (row.createdAt.getTime() <= now - effectiveDays * 24 * 60 * 60 * 1000) expired.push(row);
+      }
+      const historyPaths = new Set<string>();
+      if (expired.length && this.snapshotRepository) {
+        const snapshots = await this.snapshotRepository.find({
+          where: {
+            mediaPath: In(expired.map(row => row.mediaPath!).filter(Boolean)),
+            expiresAt: MoreThan(new Date(now)),
+          },
+          select: { mediaPath: true },
+        });
+        for (const snapshot of snapshots) if (snapshot.mediaPath) historyPaths.add(snapshot.mediaPath);
+      }
+      // A snapshot owns its previous media independently of the current message row. Keep the file
+      // until that authorized version expires; the snapshot sweep then releases it to orphan cleanup.
+      const purgeable = expired.filter(row => !historyPaths.has(row.mediaPath!));
+      if (purgeable.length === 0 && expired.length > 0) {
+        if (archivedRows.length < PURGE_BATCH_SIZE) break;
+        if (batch === PURGE_MAX_BATCHES_PER_RUN - 1) this.purgeCursor = after;
+        continue;
+      }
+      if (expired.length === 0) {
+        if (archivedRows.length < PURGE_BATCH_SIZE) break;
+        if (batch === PURGE_MAX_BATCHES_PER_RUN - 1) this.purgeCursor = after;
+        continue;
+      }
 
       const clearableIds: string[] = [];
       let stoppedMidBatch = false;
-      for (const row of expired) {
+      for (const row of purgeable) {
         if (this.closed) {
           stoppedMidBatch = true;
           break;
@@ -533,7 +579,7 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
 
       // A short batch means the backlog is drained and the next run starts over from the lowest id;
       // a run that hits the batch cap resumes where it stopped.
-      if (expired.length < PURGE_BATCH_SIZE) break;
+      if (archivedRows.length < PURGE_BATCH_SIZE) break;
       if (batch === PURGE_MAX_BATCHES_PER_RUN - 1) this.purgeCursor = after;
     }
 
@@ -661,7 +707,17 @@ export class ChatMediaArchiveService implements OnModuleInit, OnModuleDestroy {
       chunkSize: SWEEP_CHUNK_SIZE,
       referencedAmong: async keys => {
         const rows = await this.repository.find({ where: { mediaPath: In(keys) }, select: { mediaPath: true } });
-        return new Set(rows.map(row => row.mediaPath));
+        const snapshots = this.snapshotRepository
+          ? await this.snapshotRepository.find({
+              where: { mediaPath: In(keys), expiresAt: MoreThan(new Date(now)) },
+              select: { mediaPath: true },
+            })
+          : [];
+        return new Set(
+          [...rows.map(row => row.mediaPath), ...snapshots.map(row => row.mediaPath)].filter((key): key is string =>
+            Boolean(key),
+          ),
+        );
       },
       onDeleteFailed: (file, err) =>
         this.logger.warn(`Failed to delete orphaned chat media ${file}`, { error: String(err) }),

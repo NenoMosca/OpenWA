@@ -177,6 +177,8 @@ export class MessageMutationProjector {
     private readonly lidRowVetoes?: () => LidRowVetoes,
     // Whether the SENT write of an API send under the id is kept to run again: its row is not under the id yet.
     private readonly sendPending?: (sessionId: string, waMessageId: string) => boolean,
+    // Called on the same per-message chain before an accepted edit replaces the current version.
+    private readonly archiveBeforeEdit?: (sessionId: string, waMessageId: string, nextBody: string) => Promise<void>,
   ) {}
 
   /**
@@ -351,6 +353,7 @@ export class MessageMutationProjector {
     let revoked = false;
     const slot: EditSlot = { body: message.body, judge: source, mark: 'changed', announceText: true };
     try {
+      if (verdict.exists) await this.archiveBeforeEdit?.(id, message.messageId, message.body);
       const { changed, target } = await this.writeEdit(id, message.messageId, slot, true, verdict);
       // Nor announced onto one: the payload carries the new text of a message that was deleted, for everyone or,
       // through the REST delete, for this account only (which announced nothing). Asked only when the write changed

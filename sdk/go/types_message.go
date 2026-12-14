@@ -217,6 +217,8 @@ type ListMessagesQuery struct {
 	// InlineMedia set to false omits inline media payloads. The budget is per response, so a
 	// walk repays it on every page.
 	InlineMedia *bool
+	// IncludeAuthorizedHistory includes retained pre-edit/deletion snapshots for the selected chat.
+	IncludeAuthorizedHistory *bool
 }
 
 func (q *ListMessagesQuery) values() url.Values {
@@ -237,6 +239,7 @@ func (q *ListMessagesQuery) values() url.Values {
 	setInt(v, "offset", q.Offset)
 	setStr(v, "after", q.After)
 	setBool(v, "inlineMedia", q.InlineMedia)
+	setBool(v, "includeAuthorizedHistory", q.IncludeAuthorizedHistory)
 	return v
 }
 
@@ -268,23 +271,24 @@ const (
 
 // MessageRecord is a persisted message row.
 type MessageRecord struct {
-	ID            string           `json:"id"`
-	SessionID     string           `json:"sessionId"`
-	WaMessageID   *string          `json:"waMessageId,omitempty"`
-	ChatID        string           `json:"chatId"`
-	From          string           `json:"from"`
-	To            string           `json:"to"`
-	Body          *string          `json:"body,omitempty"`
-	Type          string           `json:"type"`
-	Direction     MessageDirection `json:"direction"`
-	ChatName      *string          `json:"chatName,omitempty"`
-	Author        *string          `json:"author,omitempty"`
-	MediaPath     *string          `json:"mediaPath,omitempty"`
-	MediaMimetype *string          `json:"mediaMimetype,omitempty"`
-	Timestamp     *int64           `json:"timestamp,omitempty"`
-	Metadata      map[string]any   `json:"metadata,omitempty"`
-	Status        DeliveryStatus   `json:"status"`
-	CreatedAt     string           `json:"createdAt"`
+	ID                string           `json:"id"`
+	SessionID         string           `json:"sessionId"`
+	WaMessageID       *string          `json:"waMessageId,omitempty"`
+	ChatID            string           `json:"chatId"`
+	From              string           `json:"from"`
+	To                string           `json:"to"`
+	Body              *string          `json:"body,omitempty"`
+	Type              string           `json:"type"`
+	Direction         MessageDirection `json:"direction"`
+	ChatName          *string          `json:"chatName,omitempty"`
+	Author            *string          `json:"author,omitempty"`
+	MediaPath         *string          `json:"mediaPath,omitempty"`
+	MediaMimetype     *string          `json:"mediaMimetype,omitempty"`
+	Timestamp         *int64           `json:"timestamp,omitempty"`
+	Metadata          map[string]any   `json:"metadata,omitempty"`
+	Status            DeliveryStatus   `json:"status"`
+	CreatedAt         string           `json:"createdAt"`
+	AuthorizedHistory []map[string]any `json:"authorizedHistory,omitempty"`
 }
 
 // MessageListResponse is the paginated message list payload.

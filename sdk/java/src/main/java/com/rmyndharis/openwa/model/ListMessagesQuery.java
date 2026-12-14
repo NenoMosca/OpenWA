@@ -3,9 +3,10 @@ package com.rmyndharis.openwa.model;
 /** Query parameters for {@code GET /sessions/:id/messages}. Null fields are omitted. */
 public record ListMessagesQuery(
         String chatId, String from, Integer limit, Integer offset, String after, Boolean inlineMedia,
-        Double since, Double until, String direction, String orderBy, String type, String messageId) {
+        Double since, Double until, String direction, String orderBy, String type, String messageId,
+        Boolean includeAuthorizedHistory) {
     public ListMessagesQuery(String chatId, String from, Integer limit, Integer offset, String after, Boolean inlineMedia) {
-        this(chatId, from, limit, offset, after, inlineMedia, null, null, null, null, null, null);
+        this(chatId, from, limit, offset, after, inlineMedia, null, null, null, null, null, null, null);
     }
 
     public static Builder builder() {
@@ -25,6 +26,7 @@ public record ListMessagesQuery(
         private String orderBy;
         private String type;
         private String messageId;
+        private Boolean includeAuthorizedHistory;
         public Builder messageId(String v) {
             this.messageId = v;
             return this;
@@ -85,9 +87,15 @@ public record ListMessagesQuery(
             return this;
         }
 
+        /** Include retained pre-edit/deletion snapshots in the message list. */
+        public Builder includeAuthorizedHistory(Boolean v) {
+            this.includeAuthorizedHistory = v;
+            return this;
+        }
+
         public ListMessagesQuery build() {
             return new ListMessagesQuery(chatId, from, limit, offset, after, inlineMedia,
-                since, until, direction, orderBy, type, messageId);
+                since, until, direction, orderBy, type, messageId, includeAuthorizedHistory);
         }
     }
 }

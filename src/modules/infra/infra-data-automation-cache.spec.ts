@@ -22,6 +22,8 @@ import { SendIdempotencyKey } from '../message/entities/send-idempotency-key.ent
 import { AutomationRule } from '../automation/entities/automation-rule.entity';
 import { AutomationRulesService } from '../automation/automation-rules.service';
 import { PacingChatSpelling } from '../message/entities/pacing-chat-spelling.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { ScopeBindingService } from '../integration/scope-binding.service';
 import { EngineRegistry } from '../../engine/engine-registry.service';
 import type { IWhatsAppEngine } from '../../engine/interfaces/whatsapp-engine.interface';
@@ -67,6 +69,8 @@ describe('InfraDataService.importData automation rule cache reconciliation', () 
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         SendIdempotencyKey,
       ],
       synchronize: true,

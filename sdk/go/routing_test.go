@@ -36,6 +36,9 @@ func TestRouting(t *testing.T) {
 		{"Sessions.Stats", func(c *Client) { c.Sessions.Stats(ctx) }, "GET", "/api/sessions/stats/overview"},
 
 		{"Messages.List", func(c *Client) { c.Messages.List(ctx, "s1", nil) }, "GET", "/api/sessions/s1/messages"},
+		{"Chats.GetArchiveConsent", func(c *Client) { c.Chats.GetArchiveConsent(ctx, "s1", "c1") }, "GET", "/api/sessions/s1/chats/archive-consent"},
+		{"Chats.SetArchiveConsent", func(c *Client) { c.Chats.SetArchiveConsent(ctx, "s1", SetChatArchiveConsentRequest{}) }, "PUT", "/api/sessions/s1/chats/archive-consent"},
+		{"Chats.RevokeArchiveConsent", func(c *Client) { c.Chats.RevokeArchiveConsent(ctx, "s1", RevokeChatArchiveConsentRequest{}) }, "DELETE", "/api/sessions/s1/chats/archive-consent"},
 		{"Messages.SendText", func(c *Client) { c.Messages.SendText(ctx, "s1", SendTextRequest{}) }, "POST", "/api/sessions/s1/messages/send-text"},
 		{"Messages.SendImage", func(c *Client) { c.Messages.SendImage(ctx, "s1", SendMediaRequest{}) }, "POST", "/api/sessions/s1/messages/send-image"},
 		{"Messages.SendAlbum", func(c *Client) { c.Messages.SendAlbum(ctx, "s1", SendAlbumRequest{}) }, "POST", "/api/sessions/s1/messages/send-album"},

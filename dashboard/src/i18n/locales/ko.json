@@ -381,6 +381,24 @@
       "noDateHits": "그날 불러온 메시지 없음",
       "notLoaded": "이 채팅에 불러온 메시지보다 이전입니다. 채팅에서 위로 스크롤하면 이전 메시지를 불러옵니다.",
       "open": "채팅에서 검색"
+    },
+    "archiveConsent": {
+      "active": "승인된 보관 활성화됨",
+      "manage": "보관 동의",
+      "title": "승인된 채팅 보관함",
+      "description": "이 승인은 정확히 이 채팅에만 적용됩니다: {{chatId}}.",
+      "instructions": "모든 참여자의 명시적 동의를 기록하세요. 각 줄에 정확한 참여자 ID, ISO 8601 동의 시각, 증거에 대한 짧은 설명을 입력하세요. 메시지 내용을 포함하지 마세요. 선택한 보관 기간은 아래에 표시되며 동의를 철회하면 보관함이 삭제됩니다. 이 기록은 운영자가 입력한 확인입니다. OpenWA는 동의한 사람의 신원을 확인하거나 현재 참가자 목록을 자동으로 대조하지 않습니다. 현재 모든 참가자가 보관에 동의했는지 확인하세요.",
+      "participants": "참여자 동의",
+      "format": "참여자 JID | ISO 시각 | 증거 설명",
+      "save": "동의 저장",
+      "revoke": "동의 철회 및 보관함 삭제",
+      "retention": "텍스트 기록은 {{days}}일간 보관됩니다.",
+      "history": "승인된 기록 ({{count}})",
+      "deletedVersion": "삭제 전에 저장된 텍스트",
+      "editedVersion": "이전 버전 {{version}}",
+      "downloadMedia": "승인된 미디어 다운로드",
+      "retentionDays": "보관 기간(일)",
+      "retentionRange": "1일에서 365일 사이의 정수를 입력하세요."
     }
   },
   "errorBoundary": {

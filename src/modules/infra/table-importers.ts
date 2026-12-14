@@ -23,6 +23,8 @@ import type {
   StatusUpdateRow,
   AutomationRuleRow,
   PacingChatSpellingRow,
+  ChatArchiveConsentRow,
+  AuthorizedMessageSnapshotRow,
 } from './migration-tables.types';
 
 // A per-table restore step for importData: which backup key to read, the exact INSERT text (kept in
@@ -626,6 +628,49 @@ export const TABLE_IMPORTERS: AnyTableImporter[] = [
       spelling.createdAt,
     ],
   }),
+  defineTableImporter({
+    key: 'chatArchiveConsents',
+    label: 'chat archive consent',
+    sql: `INSERT INTO chat_archive_consents (id, "sessionId", "chatId", participants, "retentionDays", "recordedByKeyId", "revokedAt", "createdAt", "updatedAt") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    id: (row: ChatArchiveConsentRow) => row.id,
+    skip: (row: ChatArchiveConsentRow) => invalidJsonWarning('chat archive consent', row.id, row, ['participants']),
+    map: (row: ChatArchiveConsentRow) => [
+      row.id,
+      row.sessionId,
+      row.chatId,
+      nulFree(typeof row.participants === 'string' ? row.participants : JSON.stringify(row.participants ?? [])),
+      row.retentionDays,
+      nulFree(row.recordedByKeyId),
+      row.revokedAt,
+      row.createdAt,
+      row.updatedAt,
+    ],
+  }),
+  defineTableImporter({
+    key: 'authorizedMessageSnapshots',
+    label: 'authorized message snapshot',
+    sql: `INSERT INTO authorized_message_snapshots (id, "sessionId", "chatId", "waMessageId", version, kind, body, "messageType", "mediaPath", "mediaMimetype", metadata, "archivedAt", "expiresAt") VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+    id: (row: AuthorizedMessageSnapshotRow) => row.id,
+    skip: (row: AuthorizedMessageSnapshotRow) =>
+      invalidJsonWarning('authorized message snapshot', row.id, row, ['metadata']),
+    map: (row: AuthorizedMessageSnapshotRow) => [
+      row.id,
+      row.sessionId,
+      row.chatId,
+      row.waMessageId,
+      row.version,
+      row.kind,
+      nulFree(row.body),
+      row.messageType,
+      nulFree(row.mediaPath),
+      nulFree(row.mediaMimetype),
+      row.metadata == null
+        ? null
+        : nulFree(typeof row.metadata === 'string' ? row.metadata : JSON.stringify(row.metadata)),
+      row.archivedAt,
+      row.expiresAt,
+    ],
+  }),
 ];
 
 // The `as TableCounts` cast in importData means a dropped or mis-keyed descriptor is invisible to
@@ -649,6 +694,8 @@ const EXPECTED_TABLE_KEYS: ReadonlyArray<keyof MigrationTables> = [
   'statusUpdates',
   'automationRules',
   'pacingChatSpellings',
+  'chatArchiveConsents',
+  'authorizedMessageSnapshots',
 ];
 const importerKeys = TABLE_IMPORTERS.map(importer => importer.key);
 for (const key of EXPECTED_TABLE_KEYS) {

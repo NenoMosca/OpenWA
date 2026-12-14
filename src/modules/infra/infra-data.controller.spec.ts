@@ -30,6 +30,8 @@ import { StatusUpdate } from '../status-store/entities/status-update.entity';
 import { SendIdempotencyKey } from '../message/entities/send-idempotency-key.entity';
 import { AutomationRule } from '../automation/entities/automation-rule.entity';
 import { PacingChatSpelling } from '../message/entities/pacing-chat-spelling.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { AuditAction } from '../audit/entities/audit-log.entity';
 import { ScopeBindingService } from '../integration/scope-binding.service';
 import { PluginInstanceService } from '../integration/plugin-instance.service';
@@ -117,6 +119,8 @@ describe('InfraDataController.importData round-trips export-data (no silent mess
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         SendIdempotencyKey,
       ],
       synchronize: true,
@@ -1824,6 +1828,8 @@ describe('InfraDataController.import/export preserves every data-DB table', () =
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
       ],
       synchronize: true,
     });
@@ -2206,6 +2212,74 @@ describe('InfraDataController.import/export preserves every data-DB table', () =
     expect(restored.mediaMimetype).toBe('image/png');
   });
 
+  it('round-trips exact-chat consent and authorized message snapshots', async () => {
+    await seedSession('s1');
+    const consentRepo = ds.getRepository(ChatArchiveConsent);
+    const snapshotRepo = ds.getRepository(AuthorizedMessageSnapshot);
+    const now = new Date('2026-12-01T12:00:00.000Z');
+    await consentRepo.save(
+      consentRepo.create({
+        id: 'consent-1',
+        sessionId: 's1',
+        chatId: '628111@c.us',
+        participants: [
+          { participantId: '628111@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record A' },
+          { participantId: '628222@c.us', consentedAt: now.toISOString(), evidence: 'synthetic consent record B' },
+        ],
+        retentionDays: 30,
+        recordedByKeyId: null,
+        revokedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      }),
+    );
+    await snapshotRepo.save(
+      snapshotRepo.create({
+        id: 'snapshot-1',
+        sessionId: 's1',
+        chatId: '628111@c.us',
+        waMessageId: 'wa-synthetic-1',
+        version: 1,
+        kind: 'edit',
+        body: 'synthetic prior text',
+        messageType: 'text',
+        mediaPath: null,
+        mediaMimetype: null,
+        metadata: { synthetic: true },
+        archivedAt: now,
+        expiresAt: new Date('2026-12-31T12:00:00.000Z'),
+      }),
+    );
+
+    const dump = await controller.exportData().then(readExport);
+    await consentRepo.clear();
+    await snapshotRepo.clear();
+    const result = await controller.importData({ tables: dump.tables });
+
+    expect(result.warnings).toEqual([]);
+    expect(result.counts).toMatchObject({ chatArchiveConsents: 1, authorizedMessageSnapshots: 1 });
+    const restoredConsent = await consentRepo.findOneByOrFail({ id: 'consent-1' });
+    expect(restoredConsent).toMatchObject({
+      sessionId: 's1',
+      chatId: '628111@c.us',
+      retentionDays: 30,
+      revokedAt: null,
+    });
+    expect(restoredConsent.participants).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ participantId: '628111@c.us' }),
+        expect.objectContaining({ participantId: '628222@c.us' }),
+      ]),
+    );
+    await expect(snapshotRepo.findOneByOrFail({ id: 'snapshot-1' })).resolves.toMatchObject({
+      chatId: '628111@c.us',
+      waMessageId: 'wa-synthetic-1',
+      kind: 'edit',
+      body: 'synthetic prior text',
+      metadata: { synthetic: true },
+    });
+  });
+
   // A message a hook filed under another chat is judged by the chat the engine reported, kept in a column no default
   // read returns: a restore without it would judge the row by the chat the hook chose again.
   it("restores the engine's chat of a message a hook moved on a backup→restore", async () => {
@@ -2431,6 +2505,8 @@ describe('InfraDataController audit trail — import emits only on a committed r
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
       ],
       synchronize: true,
     });
@@ -2795,6 +2871,8 @@ describe('InfraDataController.importData status_updates + runtime reconciliation
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
       ],
       synchronize: true,
     });
@@ -3649,6 +3727,8 @@ describe('InfraDataController.importData re-syncs plugin instance bindings', () 
         StatusUpdate,
         AutomationRule,
         PacingChatSpelling,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
       ],
       synchronize: true,
     });

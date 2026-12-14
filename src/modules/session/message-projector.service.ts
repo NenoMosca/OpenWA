@@ -75,6 +75,7 @@ import { isTransientDbError, isUniqueViolation } from '../../common/utils/db-err
 import { resolveFeatureFlags } from '../../config/feature-flags';
 import { StatusStoreService } from '../status-store/status-store.service';
 import { ChatMediaArchiveService } from '../chat-media/chat-media-archive.service';
+import { ChatArchiveService } from '../chat-media/chat-archive.service';
 import { AutomationRulesService } from '../automation/automation-rules.service';
 import { buildIncomingStatus, type IncomingStatus } from '../status-store/incoming-status';
 import type { StatusUpdate } from '../status-store/entities/status-update.entity';
@@ -612,6 +613,7 @@ export class MessageProjector {
     // The Baileys stores, shared services: the clear of an unlinked account runs against them, with no engine.
     @Optional() private readonly baileysMessageStore?: BaileysMessageStoreService,
     @Optional() private readonly chatStateStore?: ChatStateStoreService,
+    @Optional() private readonly chatArchive?: ChatArchiveService,
   ) {
     // The queue the delivery service keeps its refused dispatches in, so a pass withdraws or rewrites what a kept change
     // touches before the events it touches go out; one of its own where none is wired (a projector built standalone).
@@ -645,6 +647,20 @@ export class MessageProjector {
       this.lidMappingStore ? phone => this.lidMappingStore!.findLidsForPhone(phone) : undefined,
       this.lidMappingStore ? () => this.lidMappingStore!.rowVetoes() : undefined,
       (sessionId, waMessageId) => this.rowPending(sessionId, waMessageId),
+      async (sessionId, waMessageId, nextBody) => {
+        try {
+          const row = await this.messageRepository.findOne({ where: { sessionId, waMessageId } });
+          if (row && row.type !== 'revoked' && (row.body ?? '') !== nextBody) {
+            await this.chatArchive?.archivePrevious(row, 'edit');
+          }
+        } catch (error) {
+          this.logger.warn('Could not store an authorized pre-edit snapshot; applying the normal edit path', {
+            sessionId,
+            messageId: waMessageId,
+            error: String(error),
+          });
+        }
+      },
     );
     // A received row the database refused comes back before anything is tried, and holds the changes of its message;
     // so does a message the engine could not read for a stored message it could not read, to be handed back to it.
@@ -2840,7 +2856,13 @@ export class MessageProjector {
    * is taken back only if the revoke agrees with it, and the row is cleared only if the revoke is not
    * foreign to it. Without one, the revoke was judged by the caller (the engine's revoke event is).
    */
-  recordRevoke(sessionId: string, waMessageId: string, source?: MutationSource, announced = false): Promise<void> {
+  recordRevoke(
+    sessionId: string,
+    waMessageId: string,
+    source?: MutationSource,
+    announced = false,
+    beforeRevoke?: () => Promise<void>,
+  ): Promise<void> {
     let stored: Promise<void> | undefined;
     const pending = this.changeInFlight(sessionId, waMessageId, source, (needsRow, entry) => {
       if (entry && !needsRow) {
@@ -2848,9 +2870,22 @@ export class MessageProjector {
         if (announced) entry.revokeAnnounced = true;
       }
       stored = new Promise(resolve =>
-        this.enqueueMessageMutation(sessionId, waMessageId, () =>
-          this.revokeRow(sessionId, waMessageId, true, source, announced).finally(resolve),
-        ),
+        this.enqueueMessageMutation(sessionId, waMessageId, async () => {
+          try {
+            await beforeRevoke?.();
+          } catch (error) {
+            this.logger.warn('Could not store an authorized pre-delete snapshot; applying the normal delete path', {
+              sessionId,
+              messageId: waMessageId,
+              error: String(error),
+            });
+          }
+          try {
+            await this.revokeRow(sessionId, waMessageId, true, source, announced);
+          } finally {
+            resolve();
+          }
+        }),
       );
     });
     return Promise.resolve(pending).then(() => stored);
@@ -3696,13 +3731,35 @@ export class MessageProjector {
       ? { kind: 'revoke', chatId: message.chatId, fromMe: actor.fromMe, author: actor.participant, admin: actor.admin }
       : undefined;
     const apply = (): void => {
-      void this.recordRevoke(id, revokedWaMessageId, source, true);
-
-      // Notify consumers regardless of whether the row existed: webhook (message.revoked
-      // is a declared event) + the real-time dashboard stream.
-      const revokedPayload = message as unknown as Record<string, unknown>;
-      void this.webhookService.dispatch(id, 'message.revoked', revokedPayload);
-      this.eventsGateway.emitMessageRevoked(id, revokedPayload);
+      if (!this.chatArchive) {
+        void this.recordRevoke(id, revokedWaMessageId, source, true);
+        const revokedPayload = message as unknown as Record<string, unknown>;
+        void this.webhookService.dispatch(id, 'message.revoked', revokedPayload);
+        this.eventsGateway.emitMessageRevoked(id, revokedPayload);
+        return;
+      }
+      void (async () => {
+        try {
+          const archiveCurrent = async (): Promise<void> => {
+            const row = await this.messageRepository.findOne({
+              where: { sessionId: id, waMessageId: revokedWaMessageId },
+            });
+            if (row && row.chatId === message.chatId) await this.chatArchive?.archivePrevious(row, 'revoke');
+          };
+          await this.recordRevoke(id, revokedWaMessageId, source, true, archiveCurrent);
+        } catch (error) {
+          this.logger.error('Failed to apply message revoke', {
+            sessionId: id,
+            messageId: revokedWaMessageId,
+            error: String(error),
+          });
+        } finally {
+          // Persist the opt-in snapshot before consumers receive the revoke and can reload the original thread.
+          const revokedPayload = message as unknown as Record<string, unknown>;
+          void this.webhookService.dispatch(id, 'message.revoked', revokedPayload);
+          this.eventsGateway.emitMessageRevoked(id, revokedPayload);
+        }
+      })();
     };
     // whatsapp-web.js reports only what WhatsApp Web itself accepted, so it passes no actor and is applied at
     // once (waiting only for a row kept to be written): its ids name the chat, so no row of another chat can hold the

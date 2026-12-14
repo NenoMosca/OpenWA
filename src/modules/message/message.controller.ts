@@ -141,6 +141,13 @@ export class MessageController {
       'every page; default true.',
   })
   @ApiQuery({
+    name: 'includeAuthorizedHistory',
+    required: false,
+    type: Boolean,
+    description:
+      'Include retained previous text versions and deleted text only when the exact chat has active participant consent. Media is excluded. Default false.',
+  })
+  @ApiQuery({
     name: 'after',
     required: false,
     description:
@@ -205,6 +212,7 @@ export class MessageController {
     @Query('orderBy') orderBy?: string,
     @Query('type') type?: string,
     @Query('messageId') messageId?: string,
+    @Query('includeAuthorizedHistory') includeAuthorizedHistory?: string,
   ) {
     this.chatScope.requireChat(apiKey, chatId);
     return this.messageService.getMessages(sessionId, {
@@ -221,6 +229,7 @@ export class MessageController {
       // Opt-out, so anything but an explicit false keeps today's behaviour. Same string pair the
       // opt-in flags on this controller accept, read the other way round.
       inlineMedia: inlineMedia !== 'false' && inlineMedia !== '0',
+      includeAuthorizedHistory: includeAuthorizedHistory === 'true' || includeAuthorizedHistory === '1',
     });
   }
 

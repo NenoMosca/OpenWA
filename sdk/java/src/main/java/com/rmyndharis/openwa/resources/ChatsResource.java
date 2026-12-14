@@ -7,6 +7,7 @@ import com.rmyndharis.openwa.http.HttpMethod;
 import com.rmyndharis.openwa.model.ArchiveChatRequest;
 import com.rmyndharis.openwa.model.ChatPresence;
 import com.rmyndharis.openwa.model.ChatSummary;
+import com.rmyndharis.openwa.model.ChatArchiveConsentRecord;
 import com.rmyndharis.openwa.model.DeleteChatRequest;
 import com.rmyndharis.openwa.model.ListChatsQuery;
 import com.rmyndharis.openwa.model.MarkChatReadRequest;
@@ -16,7 +17,10 @@ import com.rmyndharis.openwa.model.MuteChatRequest;
 import com.rmyndharis.openwa.model.PinChatRequest;
 import com.rmyndharis.openwa.model.SendChatStateRequest;
 import com.rmyndharis.openwa.model.SuccessResult;
+import com.rmyndharis.openwa.model.SetChatArchiveConsentRequest;
+import com.rmyndharis.openwa.model.RevokeChatArchiveConsentRequest;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Chats resource — chat-list operations (read/unread/delete/typing state).
@@ -30,6 +34,26 @@ public final class ChatsResource {
 
     public ChatsResource(OpenWAClient client) {
         this.client = client;
+    }
+
+    /** Read the operator-recorded authorization for one exact session/chat scope. */
+    public ChatArchiveConsentRecord getArchiveConsent(String sessionId, String chatId) {
+        return client.request(HttpMethod.GET,
+            "/api/sessions/" + encodeSegment(sessionId) + "/chats/archive-consent",
+            Map.of("chatId", chatId), null, ChatArchiveConsentRecord.class);
+    }
+
+    /** Record the operator's attestation for the exact chat scope. */
+    public ChatArchiveConsentRecord setArchiveConsent(String sessionId, SetChatArchiveConsentRequest body) {
+        return client.request(HttpMethod.PUT,
+            "/api/sessions/" + encodeSegment(sessionId) + "/chats/archive-consent", null, body, ChatArchiveConsentRecord.class);
+    }
+
+    /** Revoke and erase retained archive data for one exact chat scope. */
+    public SuccessResult revokeArchiveConsent(String sessionId, String chatId) {
+        return client.request(HttpMethod.DELETE,
+            "/api/sessions/" + encodeSegment(sessionId) + "/chats/archive-consent", null,
+            new RevokeChatArchiveConsentRequest(chatId), SuccessResult.class);
     }
 
     /** List active chats, most recent first. */

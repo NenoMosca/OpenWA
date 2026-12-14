@@ -120,7 +120,7 @@ curl -X POST 'http://localhost:2785/api/infra/import-data' \
 ```
 
 > [!IMPORTANT]
-> Post the whole exported file, as the `-d @data-backup.json` above does. The import empties all 17
+> Post the whole exported file, as the `-d @data-backup.json` above does. The import empties all 19
 > migration tables before repopulating, so a hand-built body carrying only some keys restores the rest
 > **empty**. The export also bounds the inline media it carries
 > (`EXPORT_INLINE_MEDIA_BUDGET_BYTES`, 8 MiB by default); for a byte-exact copy including media, use
@@ -295,7 +295,9 @@ curl -X POST 'http://localhost:2785/api/infra/import-data' \
     "integrationDeliveryFailures": [...],
     "statusUpdates": [...],
     "automationRules": [...],
-    "pacingChatSpellings": [...]
+    "pacingChatSpellings": [...],
+    "chatArchiveConsents": [...],
+    "authorizedMessageSnapshots": [...]
   },
   "counts": {
     "sessions": 5,
@@ -314,7 +316,9 @@ curl -X POST 'http://localhost:2785/api/infra/import-data' \
     "integrationDeliveryFailures": 0,
     "statusUpdates": 19,
     "automationRules": 7,
-    "pacingChatSpellings": 3
+    "pacingChatSpellings": 3,
+    "chatArchiveConsents": 1,
+    "authorizedMessageSnapshots": 3
   },
   "skippedTables": []
 }

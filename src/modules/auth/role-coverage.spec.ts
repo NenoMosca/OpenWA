@@ -182,6 +182,9 @@ describe('role of every message and session route', () => {
     deleteChat: ApiKeyRole.OPERATOR,
     sendChatState: ApiKeyRole.OPERATOR,
     getStats: OPEN,
+    getChatArchiveConsent: ApiKeyRole.VIEWER,
+    setChatArchiveConsent: ApiKeyRole.OPERATOR,
+    revokeChatArchiveConsent: ApiKeyRole.OPERATOR,
   };
 
   // The role the guard resolves: the handler's own mark, else the class's.

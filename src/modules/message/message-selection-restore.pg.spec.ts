@@ -8,6 +8,8 @@ import { readExport } from '../../../test/helpers/read-export';
 import { Session, SessionStatus } from '../session/entities/session.entity';
 import { Webhook } from '../webhook/entities/webhook.entity';
 import { Message, MessageDirection } from './entities/message.entity';
+import { ChatArchiveConsent } from './entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from './entities/authorized-message-snapshot.entity';
 import { MessageService, GetMessagesOptions } from './message.service';
 import { MessageBatch } from './entities/message-batch.entity';
 import { Template } from '../template/entities/template.entity';
@@ -80,6 +82,8 @@ const deferred = () => {
         Session,
         Webhook,
         Message,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         MessageBatch,
         Template,
         BaileysStoredMessage,

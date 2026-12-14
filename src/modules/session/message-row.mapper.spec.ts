@@ -14,6 +14,13 @@ describe('buildMessageMetadata', () => {
     expect(buildMessageMetadata(msg({ type: 'image', media }))).toEqual({ media });
   });
 
+  it('retains the one-time-view marker on media metadata for archive exclusion', () => {
+    const media = { mimetype: 'image/jpeg', data: 'bytes' };
+    expect(buildMessageMetadata(msg({ type: 'image', media, isViewOnce: true }))).toEqual({
+      media: { ...media, viewOnce: true },
+    });
+  });
+
   it('stores a quoted message', () => {
     const quotedMessage = { id: 'q1' };
 

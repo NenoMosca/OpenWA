@@ -357,6 +357,9 @@ describePostgres('webhook and media recovery on PostgreSQL', () => {
       repository,
       storage as unknown as StorageService,
       new ConfigService({ chatMedia: { archiveEnabled: true, inlineMode: 'archive' } }),
+      {
+        withActiveConsent: async (_sessionId: string, _chatId: string, action: () => Promise<unknown>) => action(),
+      } as never,
     );
     const metadata = { media: { mimetype: 'image/png', data: bytes.toString('base64') } };
     const base = {

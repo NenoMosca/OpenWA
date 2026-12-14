@@ -25,11 +25,13 @@ import {
   Loader2,
   MessageSquare,
   Smile,
+  ShieldCheck,
+  ShieldOff,
   Trash2,
   User,
 } from 'lucide-react';
 import { useRole } from '../../hooks/useRole';
-import { sessionApi, type Chat } from '../../services/api';
+import { sessionApi, type Chat, type ChatArchiveConsent } from '../../services/api';
 import {
   buildMentionNameMap,
   getMediaSrc,
@@ -139,7 +141,87 @@ function ChatThread({
   const { t } = useTranslation();
   // Reply, react, delete and prompt taps all need an operator key, like the composer; a viewer
   // would only reach a 403.
-  const { canWrite } = useRole();
+  const { canWrite, isCapabilityDenied } = useRole();
+  const canManageConsent = canWrite && !isCapabilityDenied?.('chats:manage');
+  const [consentPanelOpen, setConsentPanelOpen] = useState(false);
+  const [archiveConsent, setArchiveConsent] = useState<ChatArchiveConsent | null>(null);
+  const [consentDraft, setConsentDraft] = useState('');
+  const [consentRetentionDays, setConsentRetentionDays] = useState(30);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  useEffect(() => {
+    setArchiveConsent(null);
+    setConsentDraft('');
+    setConsentRetentionDays(30);
+    setConsentError(null);
+    if (!sessionId || !consentPanelOpen) return;
+    const controller = new AbortController();
+    void sessionApi
+      .getChatArchiveConsent(sessionId, activeChat.id, controller.signal)
+      .then(record => {
+        if (controller.signal.aborted) return;
+        const active = record && !record.revokedAt ? record : null;
+        setArchiveConsent(active);
+        setConsentRetentionDays(active?.retentionDays ?? 30);
+        setConsentDraft(
+          active?.participants
+            .map(item => `${item.participantId} | ${item.consentedAt} | ${item.evidence}`)
+            .join('\n') ?? '',
+        );
+      })
+      .catch(error => {
+        if (!controller.signal.aborted) setConsentError(error instanceof Error ? error.message : String(error));
+      });
+    return () => controller.abort();
+  }, [sessionId, activeChat.id, consentPanelOpen]);
+
+  const saveArchiveConsent = async () => {
+    if (!sessionId) return;
+    const participants = consentDraft
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
+      .map(line => {
+        const [participantId = '', consentedAt = '', ...evidence] = line.split('|').map(part => part.trim());
+        return { participantId, consentedAt, evidence: evidence.join(' | ') };
+      });
+    setConsentSaving(true);
+    setConsentError(null);
+    try {
+      const saved = await sessionApi.setChatArchiveConsent(sessionId, {
+        chatId: activeChat.id,
+        participants,
+        retentionDays: consentRetentionDays,
+      });
+      setArchiveConsent(saved);
+      setConsentDraft(
+        saved.participants.map(item => `${item.participantId} | ${item.consentedAt} | ${item.evidence}`).join('\n'),
+      );
+    } catch (error) {
+      setConsentError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setConsentSaving(false);
+    }
+  };
+
+  const consentRetentionValid =
+    Number.isInteger(consentRetentionDays) && consentRetentionDays >= 1 && consentRetentionDays <= 365;
+
+  const revokeArchiveConsent = async () => {
+    if (!sessionId) return;
+    setConsentSaving(true);
+    setConsentError(null);
+    try {
+      await sessionApi.revokeChatArchiveConsent(sessionId, activeChat.id);
+      setArchiveConsent(null);
+      setConsentDraft('');
+      setConsentRetentionDays(30);
+    } catch (error) {
+      setConsentError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setConsentSaving(false);
+    }
+  };
   const visibleMessages = useMemo(() => messages.filter(isRenderableMessage), [messages]);
 
   // The message actions sit behind hover, so a keyboard user reaches them through the bubble that carries
@@ -505,597 +587,710 @@ function ChatThread({
   };
 
   return (
-    <div
-      className="room-messages"
-      ref={messagesContainerRef}
-      // The actions show while focus is inside a bubble, but not for focus a pointer brought: a click also
-      // focuses the bubble, and its menu would stay drawn over the message after the pointer left. The marker
-      // is read by Chats.css. It follows the focus itself as well as the pointer and the keys: a key pressed
-      // outside the thread is never seen here, and a click on a native audio or video control sends the
-      // page no pointer event at all, though it focuses the element. A focus that is not :focus-visible
-      // is the pointer's only when the pointer went down or came up just before it or the element is a media
-      // control: one that a script or an assistive technology moves later is not, and its actions are shown.
-      onPointerDown={event => event.currentTarget.setAttribute('data-pointer', '')}
-      onKeyDown={event => event.currentTarget.removeAttribute('data-pointer')}
-      onFocus={event => {
-        const target = event.target;
-        // The page gave focus back to the element it took it from: pointer mode and the held place stand as
-        // they were left.
-        const resumed = deactivatedRef.current === target;
-        deactivatedRef.current = null;
-        if (resumed) return;
-        const bubble = target.closest<HTMLElement>('[data-roving-message]');
-        const pointer =
-          !target.matches(':focus-visible') &&
-          (target.matches('audio, video') || performance.now() - pointerAtRef.current < POINTER_FOCUS_WINDOW_MS);
-        if (pointer) event.currentTarget.setAttribute('data-pointer', '');
-        else event.currentTarget.removeAttribute('data-pointer');
-        if (pointer || !bubble) {
-          keyboardFocusRef.current = null;
-          return;
-        }
-        const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-roving-message]'));
-        const at = stops.indexOf(bubble);
-        const neighbors = [stops[at + 1], stops[at - 1]]
-          .filter((stop): stop is HTMLElement => Boolean(stop))
-          .map(stop => ({ element: stop, wa: waIdOf(stop) }));
-        keyboardFocusRef.current = { element: target, bubble, wa: waIdOf(bubble), neighbors };
-      }}
-      onBlur={event => {
-        if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-        // The page lost focus, not the element: it is still the document's active element, and what it held
-        // is still true. A focus that went somewhere (a click on a blank area, Tab out of the thread, a script's
-        // blur) has cleared the active element by the time the blur is delivered, in every engine. This does
-        // not ask document.hasFocus(): Chrome delivers the blur of a confirm() after it returned with
-        // hasFocus() false, Firefox with it true.
-        const pageLostFocus = event.relatedTarget === null && document.activeElement === event.target;
-        deactivatedRef.current = pageLostFocus ? event.target : null;
-        if (!pageLostFocus) keyboardFocusRef.current = null;
-      }}
-    >
-      {/* Older-page spinner, or the failure in its place. It takes no room in the thread (Chats.css):
+    <>
+      {canManageConsent && sessionId && (
+        <div className="chat-archive-consent">
+          <button
+            type="button"
+            className="chat-archive-consent-toggle"
+            aria-expanded={consentPanelOpen}
+            onClick={() => setConsentPanelOpen(open => !open)}
+          >
+            {archiveConsent ? <ShieldCheck size={16} aria-hidden="true" /> : <ShieldOff size={16} aria-hidden="true" />}
+            <span>{archiveConsent ? t('chats.archiveConsent.active') : t('chats.archiveConsent.manage')}</span>
+          </button>
+          {consentPanelOpen && (
+            <section className="chat-archive-consent-panel" aria-label={t('chats.archiveConsent.title')}>
+              <strong>{t('chats.archiveConsent.title')}</strong>
+              <p>{t('chats.archiveConsent.description', { chatId: activeChat.id })}</p>
+              <p>{t('chats.archiveConsent.instructions')}</p>
+              <label htmlFor="chat-archive-consent-participants">{t('chats.archiveConsent.participants')}</label>
+              <textarea
+                id="chat-archive-consent-participants"
+                value={consentDraft}
+                onChange={event => setConsentDraft(event.target.value)}
+                rows={4}
+                spellCheck={false}
+                placeholder={t('chats.archiveConsent.format')}
+                disabled={consentSaving}
+              />
+              <label htmlFor="chat-archive-consent-retention">{t('chats.archiveConsent.retentionDays')}</label>
+              <input
+                id="chat-archive-consent-retention"
+                type="number"
+                min={1}
+                max={365}
+                step={1}
+                value={consentRetentionDays}
+                onChange={event => setConsentRetentionDays(Number(event.target.value))}
+                disabled={consentSaving}
+              />
+              {!consentRetentionValid && (
+                <p className="chat-archive-consent-error" role="alert">
+                  {t('chats.archiveConsent.retentionRange')}
+                </p>
+              )}
+              {consentError && (
+                <p className="chat-archive-consent-error" role="alert">
+                  {consentError}
+                </p>
+              )}
+              <div className="chat-archive-consent-actions">
+                <button
+                  type="button"
+                  onClick={() => void saveArchiveConsent()}
+                  disabled={consentSaving || !consentRetentionValid}
+                >
+                  {consentSaving ? t('infrastructure.saving') : t('chats.archiveConsent.save')}
+                </button>
+                {archiveConsent && (
+                  <button type="button" onClick={() => void revokeArchiveConsent()} disabled={consentSaving}>
+                    {t('chats.archiveConsent.revoke')}
+                  </button>
+                )}
+              </div>
+              {archiveConsent && (
+                <small>{t('chats.archiveConsent.retention', { days: archiveConsent.retentionDays })}</small>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+      <div
+        className="room-messages"
+        ref={messagesContainerRef}
+        // The actions show while focus is inside a bubble, but not for focus a pointer brought: a click also
+        // focuses the bubble, and its menu would stay drawn over the message after the pointer left. The marker
+        // is read by Chats.css. It follows the focus itself as well as the pointer and the keys: a key pressed
+        // outside the thread is never seen here, and a click on a native audio or video control sends the
+        // page no pointer event at all, though it focuses the element. A focus that is not :focus-visible
+        // is the pointer's only when the pointer went down or came up just before it or the element is a media
+        // control: one that a script or an assistive technology moves later is not, and its actions are shown.
+        onPointerDown={event => event.currentTarget.setAttribute('data-pointer', '')}
+        onKeyDown={event => event.currentTarget.removeAttribute('data-pointer')}
+        onFocus={event => {
+          const target = event.target;
+          // The page gave focus back to the element it took it from: pointer mode and the held place stand as
+          // they were left.
+          const resumed = deactivatedRef.current === target;
+          deactivatedRef.current = null;
+          if (resumed) return;
+          const bubble = target.closest<HTMLElement>('[data-roving-message]');
+          const pointer =
+            !target.matches(':focus-visible') &&
+            (target.matches('audio, video') || performance.now() - pointerAtRef.current < POINTER_FOCUS_WINDOW_MS);
+          if (pointer) event.currentTarget.setAttribute('data-pointer', '');
+          else event.currentTarget.removeAttribute('data-pointer');
+          if (pointer || !bubble) {
+            keyboardFocusRef.current = null;
+            return;
+          }
+          const stops = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[data-roving-message]'));
+          const at = stops.indexOf(bubble);
+          const neighbors = [stops[at + 1], stops[at - 1]]
+            .filter((stop): stop is HTMLElement => Boolean(stop))
+            .map(stop => ({ element: stop, wa: waIdOf(stop) }));
+          keyboardFocusRef.current = { element: target, bubble, wa: waIdOf(bubble), neighbors };
+        }}
+        onBlur={event => {
+          if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+          // The page lost focus, not the element: it is still the document's active element, and what it held
+          // is still true. A focus that went somewhere (a click on a blank area, Tab out of the thread, a script's
+          // blur) has cleared the active element by the time the blur is delivered, in every engine. This does
+          // not ask document.hasFocus(): Chrome delivers the blur of a confirm() after it returned with
+          // hasFocus() false, Firefox with it true.
+          const pageLostFocus = event.relatedTarget === null && document.activeElement === event.target;
+          deactivatedRef.current = pageLostFocus ? event.target : null;
+          if (!pageLostFocus) keyboardFocusRef.current = null;
+        }}
+      >
+        {/* Older-page spinner, or the failure in its place. It takes no room in the thread (Chats.css):
           a row in flow would push the oldest bubble down when the page is requested and back up when it
           lands. Shown whenever there IS a thread to sit above, including a failed older-page fetch with
           messages already loaded, which must not fall through to the full-screen error below: that would
           replace the loaded thread with a placeholder, collapsing the scroll container so the failed
           page can never be retried by scrolling. */}
-      {!loadingMessages &&
-        (loadingOlderMessages || (messagesError && visibleMessages.length > 0)) &&
-        // A refresh that failed is not retried by scrolling up (a thread with no older page has no such trigger, and
-        // one too short to scroll cannot raise it), so its strip is the retry.
-        (refreshFailed && !loadingOlderMessages ? (
-          <button
-            type="button"
-            className="messages-loading-older failed retry"
-            disabled={refreshing}
-            aria-busy={refreshing}
-            onClick={onLoadOlderMessages}
-          >
-            {refreshing ? <Loader2 className="animate-spin" size={18} /> : <AlertCircle size={18} />}
-            <span className="older-failure-full">{t('chats.refreshMessagesError')}</span>
-            <span className="older-failure-hint">{t('chats.refreshMessagesRetryHint')}</span>
-          </button>
-        ) : (
-          <div className={loadingOlderMessages ? 'messages-loading-older' : 'messages-loading-older failed'}>
-            {loadingOlderMessages ? (
-              <>
-                <Loader2 className="animate-spin" size={18} />
-                <span>{t('chats.loadingOlderMessages')}</span>
-              </>
-            ) : (
-              <>
-                <AlertCircle size={18} />
-                {/* The whole sentence, or only the retry instruction when the thread is too narrow to fit
+        {!loadingMessages &&
+          (loadingOlderMessages || (messagesError && visibleMessages.length > 0)) &&
+          // A refresh that failed is not retried by scrolling up (a thread with no older page has no such trigger, and
+          // one too short to scroll cannot raise it), so its strip is the retry.
+          (refreshFailed && !loadingOlderMessages ? (
+            <button
+              type="button"
+              className="messages-loading-older failed retry"
+              disabled={refreshing}
+              aria-busy={refreshing}
+              onClick={onLoadOlderMessages}
+            >
+              {refreshing ? <Loader2 className="animate-spin" size={18} /> : <AlertCircle size={18} />}
+              <span className="older-failure-full">{t('chats.refreshMessagesError')}</span>
+              <span className="older-failure-hint">{t('chats.refreshMessagesRetryHint')}</span>
+            </button>
+          ) : (
+            <div className={loadingOlderMessages ? 'messages-loading-older' : 'messages-loading-older failed'}>
+              {loadingOlderMessages ? (
+                <>
+                  <Loader2 className="animate-spin" size={18} />
+                  <span>{t('chats.loadingOlderMessages')}</span>
+                </>
+              ) : (
+                <>
+                  <AlertCircle size={18} />
+                  {/* The whole sentence, or only the retry instruction when the thread is too narrow to fit
                     the whole one in two lines: Chats.css shows one of them, and hides the other from
                     assistive technology as well. */}
-                <span className="older-failure-full">{t('chats.loadOlderMessagesError')}</span>
-                <span className="older-failure-hint">{t('chats.loadOlderMessagesRetryHint')}</span>
-              </>
-            )}
+                  <span className="older-failure-full">{t('chats.loadOlderMessagesError')}</span>
+                  <span className="older-failure-hint">{t('chats.loadOlderMessagesRetryHint')}</span>
+                </>
+              )}
+            </div>
+          ))}
+        {loadingMessages ? (
+          <div className="messages-loading">
+            <Loader2 className="animate-spin" size={32} />
+            <span>{t('chats.loadingMessages')}</span>
           </div>
-        ))}
-      {loadingMessages ? (
-        <div className="messages-loading">
-          <Loader2 className="animate-spin" size={32} />
-          <span>{t('chats.loadingMessages')}</span>
-        </div>
-      ) : messagesError && visibleMessages.length === 0 ? (
-        <div className="messages-empty">
-          <MessageSquare size={32} />
-          <span>{t('chats.loadMessagesError')}</span>
-        </div>
-      ) : visibleMessages.length === 0 ? (
-        <div className="messages-empty">
-          <MessageSquare size={32} />
-          <span>{t('chats.noMessagesInChat')}</span>
-        </div>
-      ) : (
-        visibleMessages.map((msg, index) => {
-          const isMe = msg.direction === 'outgoing';
-          const ts = timestampOf(msg);
-          const formattedTime = formatTime(ts);
+        ) : messagesError && visibleMessages.length === 0 ? (
+          <div className="messages-empty">
+            <MessageSquare size={32} />
+            <span>{t('chats.loadMessagesError')}</span>
+          </div>
+        ) : visibleMessages.length === 0 ? (
+          <div className="messages-empty">
+            <MessageSquare size={32} />
+            <span>{t('chats.noMessagesInChat')}</span>
+          </div>
+        ) : (
+          visibleMessages.map((msg, index) => {
+            const isMe = msg.direction === 'outgoing';
+            const ts = timestampOf(msg);
+            const formattedTime = formatTime(ts);
 
-          // Label who posted, WhatsApp-style: only in groups, only on incoming messages,
-          // and only on the first of a consecutive run from the same sender (so a burst
-          // from one person isn't repeated on every bubble).
-          const prev = visibleMessages[index - 1];
-          // A day pill heads the first message of each day. The first bubble of a run from one side
-          // carries the tail and the wider gap, like WhatsApp; a new day starts a new run.
-          const startsNewDay = !prev || !sameDay(timestampOf(prev), ts);
-          const startsRun = startsNewDay || prev.direction !== msg.direction;
-          const showSender = Boolean(
-            activeChat?.isGroup &&
-            !isMe &&
-            msg.chatName &&
-            // Key the run on the stable sender id (participant JID), not the display
-            // name — two participants who share a pushName must still start a new run.
-            (!prev || prev.direction === 'outgoing' || senderKey(prev) !== senderKey(msg)),
-          );
-
-          const isMediaMessage = msg.type !== 'text';
-          const mediaInfo = msg.metadata?.media;
-          const displayBody = msg.body || (msg.type === 'poll' ? msg.metadata?.poll?.name : undefined);
-
-          const renderMedia = () => {
-            if (msg.type === 'revoked') return null;
-            // location/call have no downloadable media payload — render them before the
-            // mediaInfo gate. The raw body (a base64 thumbnail / empty token) is suppressed below.
-            if (msg.type === 'location') {
-              // WhatsApp location messages carry a base64 JPEG map-preview thumbnail in `body`.
-              const thumb = msg.body && msg.body.length > 100 ? `data:image/jpeg;base64,${msg.body}` : '';
-              return (
-                <div className="message-location">
-                  {thumb && (
-                    <img ref={measureMedia} src={thumb} alt="" onLoad={onMediaLoad} className="chat-location-media" />
-                  )}
-                  <span className="message-media-omitted">📍 {t('chats.media.location')}</span>
-                </div>
-              );
-            }
-            if (msg.type === 'call') {
-              const call = msg.metadata?.call;
-              const callKey = call?.video
-                ? call.missed
-                  ? 'callVideoMissed'
-                  : 'callVideo'
-                : call?.missed
-                  ? 'callMissed'
-                  : 'call';
-              return (
-                <div className="message-media-omitted">
-                  {`${call?.video ? '📹' : '📞'} ${t(`chats.media.${callKey}`)}`}
-                </div>
-              );
-            }
-            if (msg.type === 'contact') {
-              // The body is the raw vCard, or `📇 <name>` for a contact the gateway sent; paint a card either way.
-              const cards = contactCards(msg.body);
-              const label = t('chats.media.contact');
-              return (
-                <div className="message-contact" role="group" aria-label={label}>
-                  {(cards.length > 0 ? cards : [{ name: '', phone: '', waid: '' }]).map((card, index) => (
-                    <div
-                      key={`${card.waid || card.phone || card.name || 'contact'}:${index}`}
-                      className="message-contact-card"
-                    >
-                      <span className="message-contact-avatar" aria-hidden="true">
-                        <User size={22} />
-                      </span>
-                      <span className="message-contact-fields">
-                        <span className="message-contact-name" title={card.name || label}>
-                          {card.name || label}
-                        </span>
-                        {card.phone ? (
-                          <span className="message-contact-phone">
-                            <bdi dir="ltr">{card.phone}</bdi>
-                          </span>
-                        ) : null}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              );
-            }
-            if (!mediaInfo) return null;
-            const isPdf =
-              mediaInfo.mimetype === 'application/pdf' ||
-              Boolean(mediaInfo.filename && /\.pdf$/i.test(mediaInfo.filename));
-            // The bytes of a document the list left out are fetched when its card is pressed.
-            const fetchState = mediaInfo.omitted && msg.waMessageId ? mediaFetch[msg.waMessageId] : undefined;
-            // What a document is called and how large it is; a click on the card downloads it. The card stays whole
-            // while it fetches and after a fetch that found nothing: a spinner takes the place of the download mark,
-            // the failure the place of the size.
-            const documentName = mediaInfo.filename || t('chats.downloadDocument');
-            const documentMeta = [mediaInfo.sizeBytes ? formatFileSize(mediaInfo.sizeBytes) : '', isPdf ? 'PDF' : '']
-              .filter(Boolean)
-              .join(' \u2022 ');
-            const documentCard = (
-              <span className="chat-document-card-content">
-                <span className={`chat-document-icon-box ${isPdf ? 'pdf' : ''}`}>
-                  {isPdf ? (
-                    <span className="chat-document-pdf-badge">
-                      <FileText size={18} />
-                      <span className="chat-document-pdf-tag" aria-hidden="true">
-                        PDF
-                      </span>
-                    </span>
-                  ) : (
-                    <FileText size={18} />
-                  )}
-                </span>
-                <span className="chat-document-info">
-                  <span className="chat-document-title" title={documentName}>
-                    {documentName}
-                  </span>
-                  {fetchState === 'failed' ? (
-                    <span className="chat-document-meta">{t('chats.status.mediaUnavailable')}</span>
-                  ) : (
-                    documentMeta && <span className="chat-document-meta">{documentMeta}</span>
-                  )}
-                </span>
-                <span className="chat-document-action">
-                  {fetchState === 'loading' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
-                </span>
-              </span>
+            // Label who posted, WhatsApp-style: only in groups, only on incoming messages,
+            // and only on the first of a consecutive run from the same sender (so a burst
+            // from one person isn't repeated on every bubble).
+            const prev = visibleMessages[index - 1];
+            // A day pill heads the first message of each day. The first bubble of a run from one side
+            // carries the tail and the wider gap, like WhatsApp; a new day starts a new run.
+            const startsNewDay = !prev || !sameDay(timestampOf(prev), ts);
+            const startsRun = startsNewDay || prev.direction !== msg.direction;
+            const showSender = Boolean(
+              activeChat?.isGroup &&
+              !isMe &&
+              msg.chatName &&
+              // Key the run on the stable sender id (participant JID), not the display
+              // name — two participants who share a pushName must still start a new run.
+              (!prev || prev.direction === 'outgoing' || senderKey(prev) !== senderKey(msg)),
             );
-            if (mediaInfo.omitted) {
-              // Not a plain label: the bytes exist behind the per-message media route, so this is the
-              // only handle the viewer has on them.
-              const downloadButton = (
-                <button
-                  type="button"
-                  className={`message-media-omitted ${msg.type === 'document' ? 'chat-document-card' : ''}`}
-                  onClick={() => void downloadMedia(msg)}
-                  disabled={!sessionId || !msg.waMessageId || fetchState === 'loading'}
-                >
-                  {msg.type === 'document' ? (
-                    documentCard
-                  ) : fetchState === 'loading' ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : fetchState === 'failed' ? (
-                    <>📎 {t('chats.status.mediaUnavailable')}</>
-                  ) : (
-                    <>📎 {t('chats.media.omitted')}</>
-                  )}
-                </button>
-              );
-              // `archived` marks a copy MESSAGE_INLINE_MEDIA=archive moved off the row once the archive
-              // store held it: the bubble rendered inline before, so it previews inline still, fetched
-              // lazily from the same route. Documents keep the button (there is nothing to preview),
-              // and so does a plain over-budget marker, see ArchivedMediaPreview for why. So does a marker
-              // with no `mediaPath`: retention deleted the archived copy, and the fetch would only 404.
-              const previewKind: ArchivedMediaKind | null =
-                msg.type === 'image' || msg.type === 'sticker'
-                  ? 'image'
-                  : msg.type === 'video'
-                    ? 'video'
-                    : msg.type === 'audio' || msg.type === 'voice'
-                      ? 'audio'
-                      : null;
-              const waMessageId = msg.waMessageId;
-              if (mediaInfo.archived && msg.mediaPath && previewKind && sessionId && waMessageId) {
+
+            const isMediaMessage = msg.type !== 'text';
+            const mediaInfo = msg.metadata?.media;
+            const displayBody = msg.body || (msg.type === 'poll' ? msg.metadata?.poll?.name : undefined);
+
+            const renderMedia = () => {
+              if (msg.type === 'revoked') return null;
+              // location/call have no downloadable media payload — render them before the
+              // mediaInfo gate. The raw body (a base64 thumbnail / empty token) is suppressed below.
+              if (msg.type === 'location') {
+                // WhatsApp location messages carry a base64 JPEG map-preview thumbnail in `body`.
+                const thumb = msg.body && msg.body.length > 100 ? `data:image/jpeg;base64,${msg.body}` : '';
                 return (
-                  <ArchivedMediaPreview
-                    key={`${sessionId}:${activeChat.id}:${waMessageId}`}
-                    kind={previewKind}
-                    load={signal => sessionApi.getMessageMediaBlob(sessionId, activeChat.id, waMessageId, signal)}
-                    alt={mediaInfo.filename || t('chats.media.image')}
-                    filename={mediaInfo.filename}
-                    id={msg.id}
-                    scrollRootRef={messagesContainerRef}
-                    fallback={downloadButton}
-                    measureMedia={measureMedia}
-                    onMediaLoad={onMediaLoad}
-                  />
+                  <div className="message-location">
+                    {thumb && (
+                      <img ref={measureMedia} src={thumb} alt="" onLoad={onMediaLoad} className="chat-location-media" />
+                    )}
+                    <span className="message-media-omitted">📍 {t('chats.media.location')}</span>
+                  </div>
                 );
               }
-              return downloadButton;
-            }
-            const mediaSrc = getMediaSrc(mediaInfo);
-            if (!mediaSrc) return null;
-
-            switch (msg.type) {
-              case 'image':
-              case 'sticker':
-                // A control of its own, as an archived preview is (ArchivedMediaPreview): the bubble's keys only move
-                // between messages, so without this the viewer opens for a pointer alone.
+              if (msg.type === 'call') {
+                const call = msg.metadata?.call;
+                const callKey = call?.video
+                  ? call.missed
+                    ? 'callVideoMissed'
+                    : 'callVideo'
+                  : call?.missed
+                    ? 'callMissed'
+                    : 'call';
                 return (
-                  <div className="message-media-image">
-                    <img
-                      src={mediaSrc}
-                      alt={mediaInfo.filename || t('chats.media.image')}
-                      className="chat-image-media"
-                      ref={measureMedia}
-                      onLoad={onMediaLoad}
-                      role="button"
-                      aria-haspopup="dialog"
-                      tabIndex={0}
-                      onClick={() => onOpenImage(msg.id)}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          onOpenImage(msg.id);
-                        }
-                      }}
-                    />
+                  <div className="message-media-omitted">
+                    {`${call?.video ? '📹' : '📞'} ${t(`chats.media.${callKey}`)}`}
                   </div>
                 );
-              case 'video':
+              }
+              if (msg.type === 'contact') {
+                // The body is the raw vCard, or `📇 <name>` for a contact the gateway sent; paint a card either way.
+                const cards = contactCards(msg.body);
+                const label = t('chats.media.contact');
                 return (
-                  <div className="message-media-video">
-                    <video
-                      ref={measureMedia}
-                      src={mediaSrc}
-                      controls
-                      className="chat-video-media"
-                      onLoadedData={onMediaLoad}
-                    />
-                  </div>
-                );
-              case 'audio':
-              case 'voice':
-                return (
-                  <div className="message-media-audio">
-                    <audio src={mediaSrc} controls className="chat-audio-media" />
-                  </div>
-                );
-              case 'document':
-              default:
-                if (/^https?:\/\//i.test(mediaSrc)) {
-                  return (
-                    <div className="message-media-document">
-                      {/* A document sent by URL links off-site, where browsers ignore `download`, so a plain
-                          click would navigate the dashboard away; open it in a new tab instead. */}
-                      <a
-                        href={mediaSrc}
-                        download={mediaInfo.filename || 'document'}
-                        className="chat-document-media chat-document-card"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                  <div className="message-contact" role="group" aria-label={label}>
+                    {(cards.length > 0 ? cards : [{ name: '', phone: '', waid: '' }]).map((card, index) => (
+                      <div
+                        key={`${card.waid || card.phone || card.name || 'contact'}:${index}`}
+                        className="message-contact-card"
                       >
-                        {documentCard}
-                      </a>
-                    </div>
+                        <span className="message-contact-avatar" aria-hidden="true">
+                          <User size={22} />
+                        </span>
+                        <span className="message-contact-fields">
+                          <span className="message-contact-name" title={card.name || label}>
+                            {card.name || label}
+                          </span>
+                          {card.phone ? (
+                            <span className="message-contact-phone">
+                              <bdi dir="ltr">{card.phone}</bdi>
+                            </span>
+                          ) : null}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                );
+              }
+              if (!mediaInfo) return null;
+              const isPdf =
+                mediaInfo.mimetype === 'application/pdf' ||
+                Boolean(mediaInfo.filename && /\.pdf$/i.test(mediaInfo.filename));
+              // The bytes of a document the list left out are fetched when its card is pressed.
+              const fetchState = mediaInfo.omitted && msg.waMessageId ? mediaFetch[msg.waMessageId] : undefined;
+              // What a document is called and how large it is; a click on the card downloads it. The card stays whole
+              // while it fetches and after a fetch that found nothing: a spinner takes the place of the download mark,
+              // the failure the place of the size.
+              const documentName = mediaInfo.filename || t('chats.downloadDocument');
+              const documentMeta = [mediaInfo.sizeBytes ? formatFileSize(mediaInfo.sizeBytes) : '', isPdf ? 'PDF' : '']
+                .filter(Boolean)
+                .join(' \u2022 ');
+              const documentCard = (
+                <span className="chat-document-card-content">
+                  <span className={`chat-document-icon-box ${isPdf ? 'pdf' : ''}`}>
+                    {isPdf ? (
+                      <span className="chat-document-pdf-badge">
+                        <FileText size={18} />
+                        <span className="chat-document-pdf-tag" aria-hidden="true">
+                          PDF
+                        </span>
+                      </span>
+                    ) : (
+                      <FileText size={18} />
+                    )}
+                  </span>
+                  <span className="chat-document-info">
+                    <span className="chat-document-title" title={documentName}>
+                      {documentName}
+                    </span>
+                    {fetchState === 'failed' ? (
+                      <span className="chat-document-meta">{t('chats.status.mediaUnavailable')}</span>
+                    ) : (
+                      documentMeta && <span className="chat-document-meta">{documentMeta}</span>
+                    )}
+                  </span>
+                  <span className="chat-document-action">
+                    {fetchState === 'loading' ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />}
+                  </span>
+                </span>
+              );
+              if (mediaInfo.omitted) {
+                // Not a plain label: the bytes exist behind the per-message media route, so this is the
+                // only handle the viewer has on them.
+                const downloadButton = (
+                  <button
+                    type="button"
+                    className={`message-media-omitted ${msg.type === 'document' ? 'chat-document-card' : ''}`}
+                    onClick={() => void downloadMedia(msg)}
+                    disabled={!sessionId || !msg.waMessageId || fetchState === 'loading'}
+                  >
+                    {msg.type === 'document' ? (
+                      documentCard
+                    ) : fetchState === 'loading' ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : fetchState === 'failed' ? (
+                      <>📎 {t('chats.status.mediaUnavailable')}</>
+                    ) : (
+                      <>📎 {t('chats.media.omitted')}</>
+                    )}
+                  </button>
+                );
+                // `archived` marks a copy MESSAGE_INLINE_MEDIA=archive moved off the row once the archive
+                // store held it: the bubble rendered inline before, so it previews inline still, fetched
+                // lazily from the same route. Documents keep the button (there is nothing to preview),
+                // and so does a plain over-budget marker, see ArchivedMediaPreview for why. So does a marker
+                // with no `mediaPath`: retention deleted the archived copy, and the fetch would only 404.
+                const previewKind: ArchivedMediaKind | null =
+                  msg.type === 'image' || msg.type === 'sticker'
+                    ? 'image'
+                    : msg.type === 'video'
+                      ? 'video'
+                      : msg.type === 'audio' || msg.type === 'voice'
+                        ? 'audio'
+                        : null;
+                const waMessageId = msg.waMessageId;
+                if (mediaInfo.archived && msg.mediaPath && previewKind && sessionId && waMessageId) {
+                  return (
+                    <ArchivedMediaPreview
+                      key={`${sessionId}:${activeChat.id}:${waMessageId}`}
+                      kind={previewKind}
+                      load={signal => sessionApi.getMessageMediaBlob(sessionId, activeChat.id, waMessageId, signal)}
+                      alt={mediaInfo.filename || t('chats.media.image')}
+                      filename={mediaInfo.filename}
+                      id={msg.id}
+                      scrollRootRef={messagesContainerRef}
+                      fallback={downloadButton}
+                      measureMedia={measureMedia}
+                      onMediaLoad={onMediaLoad}
+                    />
                   );
                 }
-                return (
-                  <div className="message-media-document">
-                    <button
-                      type="button"
-                      className="chat-document-media chat-document-card"
-                      onClick={() => downloadInlineDocument(mediaInfo, 'document')}
-                    >
-                      {documentCard}
-                    </button>
-                  </div>
-                );
-            }
-          };
+                return downloadButton;
+              }
+              const mediaSrc = getMediaSrc(mediaInfo);
+              if (!mediaSrc) return null;
 
-          const reactions = msg.metadata?.reactions || {};
-          const hasReactions = Object.keys(reactions).length > 0;
-          const isRevoked = msg.type === 'revoked';
-          const isEdited = !isRevoked && Boolean(msg.metadata?.edited);
-          const isMasked = msg.type === 'masked';
-
-          return (
-            <Fragment key={msg.id}>
-              {/* A sibling of the bubbles, not an anchor: the scroll hook holds the reader by messages only. */}
-              {startsNewDay && (
-                <div className="day-separator">
-                  <span>{formatDayLabel(ts)}</span>
-                </div>
-              )}
-              <div
-                className={`message-bubble-wrapper ${isMe ? 'outgoing' : 'incoming'}${startsRun ? ' run-start' : ''}${
-                  hasReactions ? ' has-reactions' : ''
-                }`}
-                data-wa-message-id={msg.waMessageId}
-                data-scroll-anchor={msg.id}
-              >
-                <div
-                  className="message-bubble-container"
-                  {...(hasActions(msg)
-                    ? {
-                        'data-roving-message': '',
-                        tabIndex: tabStopId === msg.id ? 0 : -1,
-                        // Only focus on the bubble itself: a link or a button inside it is a stop of its own and
-                        // must not turn the bubble into the thread's tab stop as well.
-                        onFocus: (event: FocusEvent<HTMLDivElement>) => {
-                          if (event.target === event.currentTarget) setFocusedMessageId(msg.id);
-                        },
-                        onKeyDown: onBubbleKeyDown,
-                      }
-                    : {})}
-                >
-                  <div
-                    className={`message-bubble ${isMe ? 'outgoing' : 'incoming'}${msg.status ? ` ${msg.status}` : ''} ${
-                      isMediaMessage ? 'media-type' : ''
-                    } ${isRevoked ? 'revoked-type' : ''}`}
-                  >
-                    {/* Group sender label (WhatsApp-style: coloured name atop the bubble) */}
-                    {/* Group sender label (WhatsApp-style: coloured name atop the bubble).
-                      Colour keys on the stable sender id, so same-named participants
-                      still get distinct colours; the label shows the human name. */}
-                    {showSender && (
-                      <div className="message-sender" style={{ color: senderColor(senderKey(msg)!) }}>
-                        {msg.chatName}
-                      </div>
-                    )}
-
-                    {/* Quoted message display */}
-                    {msg.metadata?.quotedMessage && (
-                      <div className="message-quote-box">
-                        <MessageBody
-                          text={resolveMentions(
-                            isVCardBody(msg.metadata.quotedMessage.body)
-                              ? contactSnippet(msg.metadata.quotedMessage.body, t('chats.media.contact'))
-                              : msg.metadata.quotedMessage.body,
-                            mentionNames,
-                          )}
-                          className="quote-body"
-                        />
-                      </div>
-                    )}
-
-                    {renderMedia()}
-
-                    {/* Text flows inline and ends in an invisible spacer as wide as the time and ticks, so the
-                      meta tucks into the last line when it fits and wraps below it only when it does not. */}
-                    <div className="message-content">
-                      {isRevoked ? (
-                        <div className="message-text">{t('chats.messageDeleted')}</div>
-                      ) : isMasked ? (
-                        <div className="message-text message-masked">{t('chats.messageMasked')}</div>
-                      ) : (
-                        displayBody &&
-                        (!mediaInfo || displayBody !== mediaInfo.filename) &&
-                        msg.type !== 'location' &&
-                        msg.type !== 'call' &&
-                        msg.type !== 'contact' && (
-                          <MessageBody text={resolveMentions(displayBody, mentionNames)} className="message-text" />
-                        )
-                      )}
-
-                      {!isRevoked && msg.type === 'poll' && (msg.metadata?.poll?.options?.length ?? 0) > 0 && (
-                        <ul className="message-text message-poll-options" aria-label={t('messageTester.pollOptions')}>
-                          {msg.metadata!.poll!.options.map((option, index) => (
-                            <li key={index}>
-                              <bdi>{option}</bdi>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-
-                      {/* Inbound business prompt choices; a tap calls POST .../messages/click-button. */}
-                      {!isMe && !isRevoked && !isMasked && (msg.metadata?.buttons?.length ?? 0) > 0 && (
-                        <div className="message-prompt-buttons" role="group" aria-label={t('chats.promptButtons')}>
-                          {msg.metadata!.buttons!.map((btn, idx) => {
-                            const clickKey = msg.waMessageId || msg.id;
-                            const state = buttonClick[clickKey];
-                            const loading = state?.loadingId === btn.id;
-                            const disabled = Boolean(state?.loadingId || state?.done);
-                            return (
-                              <button
-                                key={`${idx}:${btn.id}`}
-                                type="button"
-                                className={`message-prompt-button${state?.selectedId === btn.id ? ' selected' : ''}${state?.done ? ' answered' : ''}`}
-                                disabled={disabled || !canWrite}
-                                onClick={() => void handleClickButton(msg, btn)}
-                              >
-                                {loading ? <Loader2 size={14} className="animate-spin" /> : btn.text}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {/* Holds the room the time (and an edited label, whose width the language decides) takes
-                          at the end of the last line, so the text never runs under them. */}
-                      <span className={`meta-spacer${isMe && msg.status ? ' with-status' : ''}`} aria-hidden="true">
-                        {isEdited && <span className="meta-spacer-edited">{t('chats.edited')}</span>}
-                      </span>
-                      <span className="message-meta">
-                        {isEdited && <span className="message-edited">{t('chats.edited')}</span>}
-                        <span className="message-time">{formattedTime}</span>
-                        {/* delivered and read render the SAME glyph and differ only in colour, which
-                          carries the meaning nowhere a screen reader or a colour-blind reader can
-                          reach it. The status is spelled out for both. */}
-                        {isMe && msg.status && (
-                          <span
-                            className={`message-status-icon ${msg.status}`}
-                            role="img"
-                            aria-label={t(`chats.messageStatus.${msg.status}`)}
-                            title={t(`chats.messageStatus.${msg.status}`)}
-                          >
-                            {STATUS_ICONS[msg.status]}
-                          </span>
-                        )}
-                      </span>
+              switch (msg.type) {
+                case 'image':
+                case 'sticker':
+                  // A control of its own, as an archived preview is (ArchivedMediaPreview): the bubble's keys only move
+                  // between messages, so without this the viewer opens for a pointer alone.
+                  return (
+                    <div className="message-media-image">
+                      <img
+                        src={mediaSrc}
+                        alt={mediaInfo.filename || t('chats.media.image')}
+                        className="chat-image-media"
+                        ref={measureMedia}
+                        onLoad={onMediaLoad}
+                        role="button"
+                        aria-haspopup="dialog"
+                        tabIndex={0}
+                        onClick={() => onOpenImage(msg.id)}
+                        onKeyDown={event => {
+                          if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            onOpenImage(msg.id);
+                          }
+                        }}
+                      />
                     </div>
-
-                    {/* Reactions display */}
-                    {hasReactions && (
-                      <div className="message-reactions-badge">
-                        {Object.values(reactions)
-                          .slice(0, 3)
-                          .map((emoji, idx) => (
-                            <span key={idx} className="reaction-emoji-span">
-                              {emoji}
-                            </span>
-                          ))}
-                        {Object.keys(reactions).length > 1 && (
-                          <span className="reactions-count-span">{Object.keys(reactions).length}</span>
-                        )}
+                  );
+                case 'video':
+                  return (
+                    <div className="message-media-video">
+                      <video
+                        ref={measureMedia}
+                        src={mediaSrc}
+                        controls
+                        className="chat-video-media"
+                        onLoadedData={onMediaLoad}
+                      />
+                    </div>
+                  );
+                case 'audio':
+                case 'voice':
+                  return (
+                    <div className="message-media-audio">
+                      <audio src={mediaSrc} controls className="chat-audio-media" />
+                    </div>
+                  );
+                case 'document':
+                default:
+                  if (/^https?:\/\//i.test(mediaSrc)) {
+                    return (
+                      <div className="message-media-document">
+                        {/* A document sent by URL links off-site, where browsers ignore `download`, so a plain
+                          click would navigate the dashboard away; open it in a new tab instead. */}
+                        <a
+                          href={mediaSrc}
+                          download={mediaInfo.filename || 'document'}
+                          className="chat-document-media chat-document-card"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {documentCard}
+                        </a>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Message actions menu (hover, or focus inside the bubble). Every action addresses the message by its WhatsApp
-                    id, so an optimistic bubble still on its local temp_ id (pending, or failed for
-                    good) offers none: the gateway could never resolve it. */}
-                  {canWrite && !isRevoked && Boolean(msg.waMessageId) && (
-                    <div className="message-actions-menu">
+                    );
+                  }
+                  return (
+                    <div className="message-media-document">
                       <button
                         type="button"
-                        className="action-btn"
-                        onClick={() => onReply(msg)}
-                        title={t('chats.actions.reply')}
+                        className="chat-document-media chat-document-card"
+                        onClick={() => downloadInlineDocument(mediaInfo, 'document')}
                       >
-                        <CornerUpLeft size={14} />
+                        {documentCard}
                       </button>
+                    </div>
+                  );
+              }
+            };
 
-                      <div
-                        className="reaction-trigger-wrapper"
-                        onMouseEnter={fitReactionPopover}
-                        onFocus={fitReactionPopover}
-                      >
-                        <button type="button" className="action-btn reaction-btn" title={t('chats.actions.react')}>
-                          <Smile size={14} />
-                        </button>
-                        <div className="reaction-quick-popover">
-                          {['👍', '❤️', '😂', '😮', '😢', '🙏'].map(emoji => (
-                            <button key={emoji} type="button" onClick={() => onReact(msg, emoji)}>
-                              {emoji}
-                            </button>
-                          ))}
+            const reactions = msg.metadata?.reactions || {};
+            const hasReactions = Object.keys(reactions).length > 0;
+            const isRevoked = msg.type === 'revoked';
+            const isEdited = !isRevoked && Boolean(msg.metadata?.edited);
+            const isMasked = msg.type === 'masked';
+
+            return (
+              <Fragment key={msg.id}>
+                {/* A sibling of the bubbles, not an anchor: the scroll hook holds the reader by messages only. */}
+                {startsNewDay && (
+                  <div className="day-separator">
+                    <span>{formatDayLabel(ts)}</span>
+                  </div>
+                )}
+                <div
+                  className={`message-bubble-wrapper ${isMe ? 'outgoing' : 'incoming'}${startsRun ? ' run-start' : ''}${
+                    hasReactions ? ' has-reactions' : ''
+                  }`}
+                  data-wa-message-id={msg.waMessageId}
+                  data-scroll-anchor={msg.id}
+                >
+                  <div
+                    className="message-bubble-container"
+                    {...(hasActions(msg)
+                      ? {
+                          'data-roving-message': '',
+                          tabIndex: tabStopId === msg.id ? 0 : -1,
+                          // Only focus on the bubble itself: a link or a button inside it is a stop of its own and
+                          // must not turn the bubble into the thread's tab stop as well.
+                          onFocus: (event: FocusEvent<HTMLDivElement>) => {
+                            if (event.target === event.currentTarget) setFocusedMessageId(msg.id);
+                          },
+                          onKeyDown: onBubbleKeyDown,
+                        }
+                      : {})}
+                  >
+                    <div
+                      className={`message-bubble ${isMe ? 'outgoing' : 'incoming'}${msg.status ? ` ${msg.status}` : ''} ${
+                        isMediaMessage ? 'media-type' : ''
+                      } ${isRevoked ? 'revoked-type' : ''}`}
+                    >
+                      {/* Group sender label (WhatsApp-style: coloured name atop the bubble) */}
+                      {/* Group sender label (WhatsApp-style: coloured name atop the bubble).
+                      Colour keys on the stable sender id, so same-named participants
+                      still get distinct colours; the label shows the human name. */}
+                      {showSender && (
+                        <div className="message-sender" style={{ color: senderColor(senderKey(msg)!) }}>
+                          {msg.chatName}
                         </div>
+                      )}
+
+                      {/* Quoted message display */}
+                      {msg.metadata?.quotedMessage && (
+                        <div className="message-quote-box">
+                          <MessageBody
+                            text={resolveMentions(
+                              isVCardBody(msg.metadata.quotedMessage.body)
+                                ? contactSnippet(msg.metadata.quotedMessage.body, t('chats.media.contact'))
+                                : msg.metadata.quotedMessage.body,
+                              mentionNames,
+                            )}
+                            className="quote-body"
+                          />
+                        </div>
+                      )}
+
+                      {renderMedia()}
+
+                      {/* Text flows inline and ends in an invisible spacer as wide as the time and ticks, so the
+                      meta tucks into the last line when it fits and wraps below it only when it does not. */}
+                      <div className="message-content">
+                        {isRevoked ? (
+                          <div className="message-text">{t('chats.messageDeleted')}</div>
+                        ) : isMasked ? (
+                          <div className="message-text message-masked">{t('chats.messageMasked')}</div>
+                        ) : (
+                          displayBody &&
+                          (!mediaInfo || displayBody !== mediaInfo.filename) &&
+                          msg.type !== 'location' &&
+                          msg.type !== 'call' &&
+                          msg.type !== 'contact' && (
+                            <MessageBody text={resolveMentions(displayBody, mentionNames)} className="message-text" />
+                          )
+                        )}
+
+                        {!isRevoked && msg.type === 'poll' && (msg.metadata?.poll?.options?.length ?? 0) > 0 && (
+                          <ul className="message-text message-poll-options" aria-label={t('messageTester.pollOptions')}>
+                            {msg.metadata!.poll!.options.map((option, index) => (
+                              <li key={index}>
+                                <bdi>{option}</bdi>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+
+                        {/* Inbound business prompt choices; a tap calls POST .../messages/click-button. */}
+                        {!isMe && !isRevoked && !isMasked && (msg.metadata?.buttons?.length ?? 0) > 0 && (
+                          <div className="message-prompt-buttons" role="group" aria-label={t('chats.promptButtons')}>
+                            {msg.metadata!.buttons!.map((btn, idx) => {
+                              const clickKey = msg.waMessageId || msg.id;
+                              const state = buttonClick[clickKey];
+                              const loading = state?.loadingId === btn.id;
+                              const disabled = Boolean(state?.loadingId || state?.done);
+                              return (
+                                <button
+                                  key={`${idx}:${btn.id}`}
+                                  type="button"
+                                  className={`message-prompt-button${state?.selectedId === btn.id ? ' selected' : ''}${state?.done ? ' answered' : ''}`}
+                                  disabled={disabled || !canWrite}
+                                  onClick={() => void handleClickButton(msg, btn)}
+                                >
+                                  {loading ? <Loader2 size={14} className="animate-spin" /> : btn.text}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {(msg.authorizedHistory?.length ?? 0) > 0 && (
+                          <details className="message-authorized-history">
+                            <summary>
+                              {t('chats.archiveConsent.history', { count: msg.authorizedHistory!.length })}
+                            </summary>
+                            <ol>
+                              {msg.authorizedHistory!.map(version => (
+                                <li key={`${version.version}-${version.kind}`}>
+                                  <span className="message-authorized-history-label">
+                                    {version.kind === 'revoke'
+                                      ? t('chats.archiveConsent.deletedVersion')
+                                      : t('chats.archiveConsent.editedVersion', { version: version.version })}
+                                  </span>
+                                  {version.body && (
+                                    <MessageBody
+                                      text={resolveMentions(version.body, mentionNames)}
+                                      className="message-text"
+                                    />
+                                  )}
+                                  {version.mediaAvailable && sessionId && activeChat && msg.waMessageId && (
+                                    <button
+                                      type="button"
+                                      className="message-authorized-history-download"
+                                      onClick={() => void downloadMedia(msg)}
+                                      disabled={mediaFetch[msg.waMessageId] === 'loading'}
+                                    >
+                                      {mediaFetch[msg.waMessageId] === 'loading' ? (
+                                        <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                                      ) : (
+                                        <Download size={14} aria-hidden="true" />
+                                      )}
+                                      {t('chats.archiveConsent.downloadMedia')}
+                                    </button>
+                                  )}
+                                  <time dateTime={version.archivedAt}>
+                                    {new Date(version.archivedAt).toLocaleString()}
+                                  </time>
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
+                        )}
+
+                        {/* Holds the room the time (and an edited label, whose width the language decides) takes
+                          at the end of the last line, so the text never runs under them. */}
+                        <span className={`meta-spacer${isMe && msg.status ? ' with-status' : ''}`} aria-hidden="true">
+                          {isEdited && <span className="meta-spacer-edited">{t('chats.edited')}</span>}
+                        </span>
+                        <span className="message-meta">
+                          {isEdited && <span className="message-edited">{t('chats.edited')}</span>}
+                          <span className="message-time">{formattedTime}</span>
+                          {/* delivered and read render the SAME glyph and differ only in colour, which
+                          carries the meaning nowhere a screen reader or a colour-blind reader can
+                          reach it. The status is spelled out for both. */}
+                          {isMe && msg.status && (
+                            <span
+                              className={`message-status-icon ${msg.status}`}
+                              role="img"
+                              aria-label={t(`chats.messageStatus.${msg.status}`)}
+                              title={t(`chats.messageStatus.${msg.status}`)}
+                            >
+                              {STATUS_ICONS[msg.status]}
+                            </span>
+                          )}
+                        </span>
                       </div>
 
-                      {isMe && msg.status !== 'pending' && (
-                        <button
-                          type="button"
-                          className="action-btn delete-btn"
-                          onClick={() => onDelete(msg)}
-                          title={t('chats.actions.delete')}
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                      {/* Reactions display */}
+                      {hasReactions && (
+                        <div className="message-reactions-badge">
+                          {Object.values(reactions)
+                            .slice(0, 3)
+                            .map((emoji, idx) => (
+                              <span key={idx} className="reaction-emoji-span">
+                                {emoji}
+                              </span>
+                            ))}
+                          {Object.keys(reactions).length > 1 && (
+                            <span className="reactions-count-span">{Object.keys(reactions).length}</span>
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
+
+                    {/* Message actions menu (hover, or focus inside the bubble). Every action addresses the message by its WhatsApp
+                    id, so an optimistic bubble still on its local temp_ id (pending, or failed for
+                    good) offers none: the gateway could never resolve it. */}
+                    {canWrite && !isRevoked && Boolean(msg.waMessageId) && (
+                      <div className="message-actions-menu">
+                        <button
+                          type="button"
+                          className="action-btn"
+                          onClick={() => onReply(msg)}
+                          title={t('chats.actions.reply')}
+                        >
+                          <CornerUpLeft size={14} />
+                        </button>
+
+                        <div
+                          className="reaction-trigger-wrapper"
+                          onMouseEnter={fitReactionPopover}
+                          onFocus={fitReactionPopover}
+                        >
+                          <button type="button" className="action-btn reaction-btn" title={t('chats.actions.react')}>
+                            <Smile size={14} />
+                          </button>
+                          <div className="reaction-quick-popover">
+                            {['👍', '❤️', '😂', '😮', '😢', '🙏'].map(emoji => (
+                              <button key={emoji} type="button" onClick={() => onReact(msg, emoji)}>
+                                {emoji}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {isMe && msg.status !== 'pending' && (
+                          <button
+                            type="button"
+                            className="action-btn delete-btn"
+                            onClick={() => onDelete(msg)}
+                            title={t('chats.actions.delete')}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Fragment>
-          );
-        })
-      )}
-      {/* Floating scroll-to-bottom button. The LAST child, so that `position: sticky; bottom` holds it at
+              </Fragment>
+            );
+          })
+        )}
+        {/* Floating scroll-to-bottom button. The LAST child, so that `position: sticky; bottom` holds it at
           the bottom of the visible pane while the thread scrolls under it: absolutely positioned inside
           the scroller it moved with the content and was off screen whenever it was shown. Hidden while
           loading (no height to measure yet) and when the user is already at/near the bottom. */}
-      {showJumpToBottom && !loadingMessages && (
-        <button
-          type="button"
-          className="scroll-to-bottom-btn"
-          onClick={handleJumpToBottom}
-          aria-label={t('chats.scrollToBottom')}
-          title={t('chats.scrollToBottom')}
-        >
-          <ChevronDown size={22} />
-        </button>
-      )}
-    </div>
+        {showJumpToBottom && !loadingMessages && (
+          <button
+            type="button"
+            className="scroll-to-bottom-btn"
+            onClick={handleJumpToBottom}
+            aria-label={t('chats.scrollToBottom')}
+            title={t('chats.scrollToBottom')}
+          >
+            <ChevronDown size={22} />
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 

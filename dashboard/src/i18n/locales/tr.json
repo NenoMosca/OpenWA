@@ -381,6 +381,24 @@
       "noDateHits": "O gün yüklenmiş mesaj yok",
       "notLoaded": "Bu sohbette yüklenmiş mesajlardan daha eski. Daha eski mesajları yüklemek için sohbette yukarı kaydırın.",
       "open": "Sohbette ara"
+    },
+    "archiveConsent": {
+      "active": "Yetkili arşiv etkin",
+      "manage": "Arşiv izni",
+      "title": "Yetkili sohbet arşivi",
+      "description": "Bu izin yalnızca şu sohbet için geçerlidir: {{chatId}}.",
+      "instructions": "Her katılımcının açık iznini kaydedin. Her satıra kesin katılımcı kimliğini, ISO 8601 tarih ve saatini ve kanıtın kısa açıklamasını girin. Mesaj içeriği eklemeyin. Seçilen saklama süresi aşağıda gösterilir; izin geri alındığında arşiv silinir. Bu kayıt operatörün beyanıdır; OpenWA onay veren kişilerin kimliğini doğrulamaz veya güncel katılımcı listesini otomatik olarak denetlemez. Arşiv için mevcut tüm katılımcıların izin verdiğini doğrulayın.",
+      "participants": "Katılımcı izinleri",
+      "format": "Katılımcı JID | ISO zaman damgası | kanıt açıklaması",
+      "save": "İzni kaydet",
+      "revoke": "İzni geri al ve arşivi sil",
+      "retention": "Metin geçmişi {{days}} gün saklanır.",
+      "history": "Yetkili geçmiş ({{count}})",
+      "deletedVersion": "Silinmeden önce kaydedilen metin",
+      "editedVersion": "Önceki sürüm {{version}}",
+      "downloadMedia": "Yetkilendirilmiş medyayı indir",
+      "retentionDays": "Saklama süresi (gün)",
+      "retentionRange": "1 ile 365 arasında tam sayı girin."
     }
   },
   "errorBoundary": {

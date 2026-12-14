@@ -42,13 +42,13 @@ export const OMITTED_MEDIA = { mimetype: '', omitted: true } as const;
 export function buildMessageMetadata(
   message: Pick<
     IncomingMessage,
-    'media' | 'quotedMessage' | 'call' | 'buttons' | 'poll' | 'album' | 'hdCopyOf' | 'type'
+    'media' | 'quotedMessage' | 'call' | 'buttons' | 'poll' | 'album' | 'hdCopyOf' | 'type' | 'isViewOnce'
   >,
   synthesizeOmittedMedia = false,
 ): Record<string, unknown> | undefined {
   const metadata: Record<string, unknown> = {};
   if (message.media) {
-    metadata.media = message.media;
+    metadata.media = message.isViewOnce ? { ...message.media, viewOnce: true } : message.media;
   } else if (synthesizeOmittedMedia && MEDIA_MESSAGE_TYPES.has(message.type)) {
     metadata.media = { ...OMITTED_MEDIA };
   }

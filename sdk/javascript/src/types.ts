@@ -603,6 +603,8 @@ export interface ListMessagesQuery {
   after?: string;
   /** Set false to omit inline media payloads. The budget is per response, so a walk repays it per page. */
   inlineMedia?: boolean;
+  /** Include authorized pre-edit/deletion snapshots in this chat's message list. */
+  includeAuthorizedHistory?: boolean;
 }
 
 export interface MessageHistoryQuery {
@@ -649,6 +651,36 @@ export interface MessageRecord {
   metadata?: Record<string, unknown> | null;
   status: DeliveryStatus;
   createdAt: string;
+  /** Previous authorized text versions, only when requested for a consented chat. */
+  authorizedHistory?: Array<Record<string, unknown>>;
+}
+
+export interface ParticipantArchiveConsentRequest {
+  participantId: Jid;
+  consentedAt: string;
+  evidence: string;
+}
+
+export interface SetChatArchiveConsentRequest {
+  chatId: Jid;
+  participants: ParticipantArchiveConsentRequest[];
+  retentionDays?: number;
+}
+
+export interface RevokeChatArchiveConsentRequest {
+  chatId: Jid;
+}
+
+export interface ChatArchiveConsentRecord {
+  id: string;
+  sessionId: string;
+  chatId: Jid;
+  participants: ParticipantArchiveConsentRequest[];
+  retentionDays: number;
+  recordedByKeyId: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**

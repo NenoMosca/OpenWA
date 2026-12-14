@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,6 +22,25 @@ jest.mock('node:child_process', () => {
  * as not having it.
  */
 const describePosix = process.platform === 'win32' ? describe.skip : describe;
+
+/** A killed orphan may remain a zombie until its namespace init reaps it; it cannot execute. */
+const processStillRunning = (pid: number): boolean => {
+  if (process.platform === 'linux') {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
+      const state = stat.slice(stat.lastIndexOf(')') + 2, stat.lastIndexOf(')') + 3);
+      if (state === 'Z' || state === 'X') return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    }
+  }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 describePosix('runFfmpeg', () => {
   let stubPath: string;
@@ -191,14 +211,7 @@ esac
     ).rejects.toThrow(/timed out after 300ms/);
 
     const grandchild = Number((await readFile(pidFile, 'utf8')).trim());
-    const alive = (): boolean => {
-      try {
-        process.kill(grandchild, 0);
-        return true;
-      } catch {
-        return false;
-      }
-    };
+    const alive = (): boolean => processStillRunning(grandchild);
     try {
       await waitUntil(() => !alive());
       expect(alive()).toBe(false);
@@ -222,14 +235,7 @@ esac
       grandchild = Number((await readFile(pidFile, 'utf8').catch(() => '')).trim());
       return grandchild > 0;
     });
-    const alive = (): boolean => {
-      try {
-        process.kill(grandchild, 0);
-        return true;
-      } catch {
-        return false;
-      }
-    };
+    const alive = (): boolean => processStillRunning(grandchild);
     try {
       // The stub's own sleep ends in 10 s, so the kill has to land well before that to count: six seconds leaves four.
       const killedAt = Date.now();

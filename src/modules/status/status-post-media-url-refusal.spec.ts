@@ -39,7 +39,9 @@ describe('a status post whose media URL the gateway does not fetch', () => {
     server = createServer((req, res) => {
       requests++;
       if (req.url?.startsWith('/moved')) {
-        res.writeHead(302, { location: 'https://example.invalid/final.png' }).end();
+        // Use a blocked literal so the test covers redirect-hop SSRF rejection without relying on
+        // DNS or external network behavior from an isolated test runner.
+        res.writeHead(302, { location: 'http://10.0.0.1/final.png' }).end();
         return;
       }
       res.writeHead(200, { 'content-type': 'image/png' }).end(Buffer.from([1, 2, 3]));

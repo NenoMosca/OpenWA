@@ -493,6 +493,8 @@ export class MigrationTablesDto {
   @ApiProperty({ type: [Object] }) statusUpdates!: object[];
   @ApiProperty({ type: [Object] }) automationRules!: object[];
   @ApiProperty({ type: [Object] }) pacingChatSpellings!: object[];
+  @ApiProperty({ type: [Object] }) chatArchiveConsents!: object[];
+  @ApiProperty({ type: [Object] }) authorizedMessageSnapshots!: object[];
 }
 
 /** Row count per table, with the same keys as {@link MigrationTablesDto}. */
@@ -514,6 +516,8 @@ export class TableCountsDto {
   @ApiProperty({ example: 5 }) statusUpdates!: number;
   @ApiProperty({ example: 2 }) automationRules!: number;
   @ApiProperty({ example: 3 }) pacingChatSpellings!: number;
+  @ApiProperty({ example: 0 }) chatArchiveConsents!: number;
+  @ApiProperty({ example: 0 }) authorizedMessageSnapshots!: number;
 }
 
 export class OmittedInlineMediaDto {

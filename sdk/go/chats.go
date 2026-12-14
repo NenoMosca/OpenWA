@@ -1,6 +1,9 @@
 package openwa
 
-import "context"
+import (
+	"context"
+	"net/url"
+)
 
 // ChatsService operates on the chat list (read/unread/delete/typing state).
 // These endpoints live under the session controller (/api/sessions/:id/chats/*).
@@ -15,6 +18,31 @@ func (s *ChatsService) List(ctx context.Context, sessionID string, query *ListCh
 	var out []ChatSummary
 	err := s.client.do(ctx, "GET", s.base(sessionID), valuesOf(query), nil, &out)
 	return out, err
+}
+
+// GetArchiveConsent reads the operator-recorded authorization for one exact session/chat scope.
+func (s *ChatsService) GetArchiveConsent(ctx context.Context, sessionID, chatID string) (*ChatArchiveConsentRecord, error) {
+	var out *ChatArchiveConsentRecord
+	err := s.client.do(ctx, "GET", s.base(sessionID)+"/archive-consent", url.Values{"chatId": []string{chatID}}, nil, &out)
+	return out, err
+}
+
+// SetArchiveConsent records the operator's attestation for the exact chat scope.
+func (s *ChatsService) SetArchiveConsent(ctx context.Context, sessionID string, body SetChatArchiveConsentRequest) (*ChatArchiveConsentRecord, error) {
+	var out ChatArchiveConsentRecord
+	if err := s.client.do(ctx, "PUT", s.base(sessionID)+"/archive-consent", nil, body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// RevokeArchiveConsent revokes and erases retained archive data for one exact chat scope.
+func (s *ChatsService) RevokeArchiveConsent(ctx context.Context, sessionID string, body RevokeChatArchiveConsentRequest) (*SuccessResult, error) {
+	var out SuccessResult
+	if err := s.client.do(ctx, "DELETE", s.base(sessionID)+"/archive-consent", nil, body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }
 
 // SubscribePresence asks WhatsApp to start reporting a chat's presence; updates then arrive as

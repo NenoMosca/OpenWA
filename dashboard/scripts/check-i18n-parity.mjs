@@ -163,8 +163,10 @@ for (const file of localeFiles) {
   }
 
   if (untranslated.length > 0) {
-    console.warn(`[WARN] ${file}: ${untranslated.length} long value(s) identical to ${REFERENCE} (likely untranslated):`);
+    const prefix = lang === 'pt-BR' ? '[FAIL]' : '[WARN]';
+    console.warn(`${prefix} ${file}: ${untranslated.length} long value(s) identical to ${REFERENCE} (likely untranslated):`);
     for (const k of untranslated) console.warn(`  ? ${k}`);
+    if (lang === 'pt-BR') hasErrors = true;
   }
 }
 

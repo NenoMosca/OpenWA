@@ -2264,6 +2264,186 @@
         ]
       }
     },
+    "/api/sessions/{sessionId}/chats/archive-consent": {
+      "get": {
+        "operationId": "SessionController_getChatArchiveConsent",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "chatId",
+            "required": true,
+            "in": "query",
+            "description": "Exact WhatsApp chat ID; wildcard values are rejected.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consent record for the exact session/chat pair, or null when absent."
+          },
+          "401": {
+            "description": "The API key is missing, unknown, revoked, or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key's role, session or chat scope, capability blocklist, or IP allow-list does not allow this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get participant consent for the exact chat archive scope",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "put": {
+        "operationId": "SessionController_setChatArchiveConsent",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetChatArchiveConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "All listed participant approvals were stored for this exact chat."
+          },
+          "400": {
+            "description": "Duplicate, wildcard or invalid participant approvals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown, revoked, or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key's role, session or chat scope, capability blocklist, or IP allow-list does not allow this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record explicit participant approvals for one exact chat",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "delete": {
+        "operationId": "SessionController_revokeChatArchiveConsent",
+        "parameters": [
+          {
+            "name": "sessionId",
+            "required": true,
+            "in": "path",
+            "description": "Session ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeChatArchiveConsentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Consent was revoked and all archived snapshots for the chat were deleted."
+          },
+          "400": {
+            "description": "The body is malformed, fails validation, or carries a field the DTO does not declare",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing, unknown, revoked, or expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The API key's role, session or chat scope, capability blocklist, or IP allow-list does not allow this operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Revoke and erase the exact chat archive authorization",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/sessions/{sessionId}/chats/read": {
       "post": {
         "operationId": "SessionController_markChatRead",
@@ -4526,6 +4706,15 @@
             "description": "Exact WhatsApp message reference; remains scoped to the session and chat.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "includeAuthorizedHistory",
+            "required": false,
+            "in": "query",
+            "description": "Include retained previous text versions and deleted text only when the exact chat has active participant consent. Media is excluded. Default false.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -20570,6 +20759,68 @@
           "muted"
         ]
       },
+      "ParticipantArchiveConsentDto": {
+        "type": "object",
+        "properties": {
+          "participantId": {
+            "type": "string",
+            "description": "Exact WhatsApp participant ID (JID); wildcards are not accepted."
+          },
+          "consentedAt": {
+            "type": "string",
+            "description": "Timestamp when the participant explicitly consented, in ISO 8601 format."
+          },
+          "evidence": {
+            "type": "string",
+            "description": "Short description of the recorded consent evidence. Do not include message content."
+          }
+        },
+        "required": [
+          "participantId",
+          "consentedAt",
+          "evidence"
+        ]
+      },
+      "SetChatArchiveConsentDto": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "description": "Exact chat ID this authorization applies to."
+          },
+          "participants": {
+            "minItems": 2,
+            "maxItems": 1024,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParticipantArchiveConsentDto"
+            }
+          },
+          "retentionDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 365,
+            "default": 30,
+            "description": "Finite local retention period in days."
+          }
+        },
+        "required": [
+          "chatId",
+          "participants"
+        ]
+      },
+      "RevokeChatArchiveConsentDto": {
+        "type": "object",
+        "properties": {
+          "chatId": {
+            "type": "string",
+            "description": "Exact chat ID whose retained anti-delete/edit archive will be revoked and erased."
+          }
+        },
+        "required": [
+          "chatId"
+        ]
+      },
       "MarkChatReadDto": {
         "type": "object",
         "properties": {
@@ -21640,6 +21891,14 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-08-13T09:00:00Z"
+          },
+          "authorizedHistory": {
+            "type": "array",
+            "description": "Previous text versions or the deleted text, present only when requested and the exact chat has active participant consent. A boolean indicates when media is available from the authorized archive; storage paths and bytes are never included.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           }
         },
         "required": [
@@ -24526,6 +24785,18 @@
             "items": {
               "type": "object"
             }
+          },
+          "chatArchiveConsents": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "authorizedMessageSnapshots": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "required": [
@@ -24545,7 +24816,9 @@
           "integrationDeliveryFailures",
           "statusUpdates",
           "automationRules",
-          "pacingChatSpellings"
+          "pacingChatSpellings",
+          "chatArchiveConsents",
+          "authorizedMessageSnapshots"
         ]
       },
       "TableCountsDto": {
@@ -24618,6 +24891,14 @@
           "pacingChatSpellings": {
             "type": "number",
             "example": 3
+          },
+          "chatArchiveConsents": {
+            "type": "number",
+            "example": 0
+          },
+          "authorizedMessageSnapshots": {
+            "type": "number",
+            "example": 0
           }
         },
         "required": [
@@ -24637,7 +24918,9 @@
           "integrationDeliveryFailures",
           "statusUpdates",
           "automationRules",
-          "pacingChatSpellings"
+          "pacingChatSpellings",
+          "chatArchiveConsents",
+          "authorizedMessageSnapshots"
         ]
       },
       "OmittedInlineMediaDto": {
@@ -24714,7 +24997,7 @@
         "properties": {
           "tables": {
             "type": "object",
-            "description": "Every one of the 17 migration tables is emptied before the restore runs, so a key omitted here is restored EMPTY rather than left untouched. Post the whole GET /api/infra/export-data payload, not a hand-built subset.",
+            "description": "Every one of the 19 migration tables is emptied before the restore runs, so a key omitted here is restored EMPTY rather than left untouched. Post the whole GET /api/infra/export-data payload, not a hand-built subset.",
             "properties": {
               "sessions": {
                 "type": "array"
@@ -24765,6 +25048,12 @@
                 "type": "array"
               },
               "pacingChatSpellings": {
+                "type": "array"
+              },
+              "chatArchiveConsents": {
+                "type": "array"
+              },
+              "authorizedMessageSnapshots": {
                 "type": "array"
               }
             }

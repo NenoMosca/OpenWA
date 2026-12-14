@@ -31,6 +31,8 @@ import {
 } from '../../engine/identity/wa-id';
 import { LidMappingStoreService } from '../../engine/identity/lid-mapping-store.service';
 import { ChatMediaArchiveService } from '../chat-media/chat-media-archive.service';
+import { ChatArchiveService } from '../chat-media/chat-archive.service';
+import type { AuthorizedMessageSnapshot } from './entities/authorized-message-snapshot.entity';
 import { StorageService, isMissingObjectError } from '../../common/storage/storage.service';
 import { MessageSendService, SaveOutgoingMessageData } from './message-send.service';
 import { SessionWriteScope } from '../../common/utils/session-write-scope';
@@ -77,6 +79,8 @@ export interface GetMessagesOptions extends MessageWindow {
    * page; a client reading many pages usually wants the rows, not the bytes. Defaults to true.
    */
   inlineMedia?: boolean;
+  /** Include consented text revisions/deletions for the exact chat page. Defaults off for API compatibility. */
+  includeAuthorizedHistory?: boolean;
 }
 
 /**
@@ -230,6 +234,8 @@ export class MessageService implements PluginMessagePort {
     private readonly chatMediaArchive?: ChatMediaArchiveService,
     @Optional()
     private readonly storageService?: StorageService,
+    @Optional()
+    private readonly chatArchive?: ChatArchiveService,
   ) {}
 
   /**
@@ -367,7 +373,20 @@ export class MessageService implements PluginMessagePort {
   async getMessages(
     sessionId: string,
     options: GetMessagesOptions = {},
-  ): Promise<{ messages: Message[]; total: number; unknownTimestampTotal?: number }> {
+  ): Promise<{
+    messages: Array<
+      Message & {
+        authorizedHistory?: Array<
+          Pick<
+            AuthorizedMessageSnapshot,
+            'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'
+          > & { mediaAvailable: boolean }
+        >;
+      }
+    >;
+    total: number;
+    unknownTimestampTotal?: number;
+  }> {
     const { chatId, from, after, inlineMedia } = options;
     validateMessageWindow(options);
     const messageTimeOrder = options.orderBy === 'timestamp';
@@ -536,8 +555,48 @@ export class MessageService implements PluginMessagePort {
     // The 1..100 clamp above bounds the ROW COUNT, not the response: each row carries its inline
     // base64 in metadata.media.data. Spent newest-first in the selected order, so the
     // most recently viewed media still arrives inline and the rest keeps its omitted marker.
+    const messages = await this.readPageSpendingBudget(sessionId, rowFilters, page, inlineMediaBudget);
+    let outputMessages: Array<
+      Message & {
+        authorizedHistory?: Array<
+          Pick<
+            AuthorizedMessageSnapshot,
+            'version' | 'kind' | 'body' | 'messageType' | 'metadata' | 'archivedAt' | 'expiresAt'
+          > & { mediaAvailable: boolean }
+        >;
+      }
+    > = messages;
+    if (options.includeAuthorizedHistory && chatId && this.chatArchive) {
+      const ids = messages.flatMap(message => (message.waMessageId ? [message.waMessageId] : []));
+      const history = await this.chatArchive.history(sessionId, chatId, ids);
+      const byMessage = new Map<string, AuthorizedMessageSnapshot[]>();
+      for (const revision of history) {
+        const versions = byMessage.get(revision.waMessageId) ?? [];
+        versions.push(revision);
+        byMessage.set(revision.waMessageId, versions);
+      }
+      outputMessages = messages.map(message => ({
+        ...message,
+        ...(message.waMessageId && byMessage.has(message.waMessageId)
+          ? {
+              authorizedHistory: byMessage
+                .get(message.waMessageId)!
+                .map(({ version, kind, body, messageType, metadata, archivedAt, expiresAt, mediaPath }) => ({
+                  version,
+                  kind,
+                  body,
+                  messageType,
+                  metadata,
+                  archivedAt,
+                  expiresAt,
+                  mediaAvailable: Boolean(mediaPath),
+                })),
+            }
+          : {}),
+      }));
+    }
     return {
-      messages: await this.readPageSpendingBudget(sessionId, rowFilters, page, inlineMediaBudget),
+      messages: outputMessages,
       total,
       ...(unknownTimestampTotal !== undefined ? { unknownTimestampTotal } : {}),
     };
@@ -684,7 +743,9 @@ export class MessageService implements PluginMessagePort {
     const where = { sessionId, chatId: In(chatIds), waMessageId: messageId };
     // Ahead of both reads of the row below: its inline media precedes the columns they read.
     await warmFind(this.messageRepository, { where });
-    const media = await this.chatMediaArchive?.getMedia(sessionId, chatIds, messageId);
+    const media =
+      (await this.chatMediaArchive?.getMedia(sessionId, chatIds, messageId)) ??
+      (await this.chatArchive?.archivedMedia(sessionId, chatIds, messageId));
     if (media && this.storageService) {
       try {
         // Streamed, not read whole: an archived video can be as large as CHAT_MEDIA_ARCHIVE_MAX_BYTES.

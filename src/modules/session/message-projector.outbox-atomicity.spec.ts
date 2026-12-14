@@ -18,6 +18,8 @@ import { ConfigService } from '@nestjs/config';
 import { fetch as undiciFetch } from 'undici';
 import { Session, SessionStatus } from './entities/session.entity';
 import { Message, MessageDirection, MessageStatus } from '../message/entities/message.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { Webhook } from '../webhook/entities/webhook.entity';
 import { WebhookOutboxEvent } from '../webhook/entities/webhook-outbox-event.entity';
 import { WebhookDeliveryFailure } from '../webhook/entities/webhook-delivery-failure.entity';
@@ -115,6 +117,8 @@ describe('MessageProjector + WebhookOutbox transactional atomicity (SQLite)', ()
       entities: [
         Session,
         Message,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         Webhook,
         WebhookOutboxEvent,
         WebhookDeliveryFailure,
@@ -3072,6 +3076,35 @@ describe('MessageProjector + WebhookOutbox transactional atomicity (SQLite)', ()
       const chatId = '628111@s.whatsapp.net';
       const plugin = { pluginId: 'chatwoot', instanceId: 'one' };
       const rows: Array<[new () => object, object]> = [
+        [
+          ChatArchiveConsent,
+          {
+            sessionId,
+            chatId,
+            participants: [
+              { participantId: chatId, consentedAt: new Date().toISOString(), evidence: 'synthetic test' },
+            ],
+            retentionDays: 30,
+            recordedByKeyId: null,
+            revokedAt: null,
+          },
+        ],
+        [
+          AuthorizedMessageSnapshot,
+          {
+            sessionId,
+            chatId,
+            waMessageId: 'WA-AUTHORIZED-1',
+            version: 1,
+            kind: 'edit',
+            body: 'synthetic prior text',
+            messageType: 'text',
+            mediaPath: null,
+            mediaMimetype: null,
+            metadata: null,
+            expiresAt: new Date(Date.now() + 86_400_000),
+          },
+        ],
         [
           MessageBatch,
           { batchId: 'BATCH-1', sessionId, status: BatchStatus.COMPLETED, messages: [{ chatId, type: 'text' }] },

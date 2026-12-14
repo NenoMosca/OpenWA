@@ -9,6 +9,8 @@ import { readExport } from '../../test/helpers/read-export';
 import { Session, SessionStatus } from '../modules/session/entities/session.entity';
 import { Webhook } from '../modules/webhook/entities/webhook.entity';
 import { Message, MessageDirection, MessageStatus } from '../modules/message/entities/message.entity';
+import { ChatArchiveConsent } from '../modules/message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../modules/message/entities/authorized-message-snapshot.entity';
 import { MessageBatch } from '../modules/message/entities/message-batch.entity';
 import { Template } from '../modules/template/entities/template.entity';
 import { BaileysStoredMessage } from '../engine/adapters/baileys-stored-message.entity';
@@ -54,6 +56,8 @@ const ENTITIES = [
   Session,
   Webhook,
   Message,
+  ChatArchiveConsent,
+  AuthorizedMessageSnapshot,
   MessageBatch,
   Template,
   BaileysStoredMessage,

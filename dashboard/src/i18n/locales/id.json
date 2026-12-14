@@ -381,6 +381,24 @@
       "noDateHits": "Tidak ada pesan termuat pada hari itu",
       "notLoaded": "Lebih lama dari pesan yang termuat di chat ini. Gulir ke atas di chat untuk memuat pesan lama.",
       "open": "Cari di chat"
+    },
+    "archiveConsent": {
+      "active": "Arsip berizin aktif",
+      "manage": "Persetujuan arsip",
+      "title": "Arsip chat berizin",
+      "description": "Izin ini hanya berlaku untuk chat yang tepat ini: {{chatId}}.",
+      "instructions": "Catat persetujuan eksplisit setiap peserta. Pada setiap baris, masukkan ID peserta yang tepat, waktu ISO 8601, dan deskripsi singkat bukti. Jangan sertakan isi pesan. Masa retensi yang dipilih ditampilkan di bawah; pencabutan persetujuan menghapus arsip. Catatan ini merupakan pernyataan operator; OpenWA tidak memverifikasi identitas pemberi persetujuan atau memeriksa daftar peserta saat ini secara otomatis. Pastikan semua peserta saat ini telah mengizinkan arsip.",
+      "participants": "Persetujuan peserta",
+      "format": "JID peserta | waktu ISO | deskripsi bukti",
+      "save": "Simpan persetujuan",
+      "revoke": "Cabut dan hapus arsip",
+      "retention": "Riwayat teks disimpan selama {{days}} hari.",
+      "history": "Riwayat berizin ({{count}})",
+      "deletedVersion": "Teks yang disimpan sebelum dihapus",
+      "editedVersion": "Versi sebelumnya {{version}}",
+      "downloadMedia": "Unduh media yang diizinkan",
+      "retentionDays": "Masa retensi (hari)",
+      "retentionRange": "Masukkan bilangan bulat dari 1 hingga 365 hari."
     }
   },
   "errorBoundary": {

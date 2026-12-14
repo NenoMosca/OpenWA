@@ -393,6 +393,7 @@ describe('DockerService managed specs ↔ docker-compose.yml parity', () => {
       // forwarding them cannot degrade a deployment.
       WEBHOOK_SSRF_PROTECT: 'fails safe (default on)',
       ALLOW_DEV_API_KEY: 'refused outright in production',
+      BIND_HOST: 'controls the host-side published port binding, not the container listener',
     },
     'docker-compose.dev.yml': {
       POSTGRES_BUILTIN: 'dashboard-managed',
@@ -400,6 +401,7 @@ describe('DockerService managed specs ↔ docker-compose.yml parity', () => {
       MINIO_BUILTIN: 'dashboard-managed',
       QUEUE_ENABLED: 'dashboard-managed (.env.example documents that a host value is not forwarded)',
       WEBHOOK_SSRF_PROTECT: 'fails safe (default on)',
+      BIND_HOST: 'controls the host-side published port binding, not the container listener',
     },
   };
 

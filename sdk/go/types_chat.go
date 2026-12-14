@@ -104,10 +104,47 @@ type MuteChatRequest struct {
 	MuteUntil *int64 `json:"muteUntil"`
 }
 
+type ParticipantArchiveConsentRequest struct {
+	ParticipantID string `json:"participantId"`
+	ConsentedAt   string `json:"consentedAt"`
+	Evidence      string `json:"evidence"`
+}
+
+type SetChatArchiveConsentRequest struct {
+	ChatID        string                             `json:"chatId"`
+	Participants  []ParticipantArchiveConsentRequest `json:"participants"`
+	RetentionDays *int                               `json:"retentionDays,omitempty"`
+}
+
+type RevokeChatArchiveConsentRequest struct {
+	ChatID string `json:"chatId"`
+}
+
+type ChatArchiveConsentRecord struct {
+	ID              string                             `json:"id"`
+	SessionID       string                             `json:"sessionId"`
+	ChatID          string                             `json:"chatId"`
+	Participants    []ParticipantArchiveConsentRequest `json:"participants"`
+	RetentionDays   int                                `json:"retentionDays"`
+	RecordedByKeyID *string                            `json:"recordedByKeyId"`
+	RevokedAt       *string                            `json:"revokedAt"`
+	CreatedAt       string                             `json:"createdAt"`
+	UpdatedAt       string                             `json:"updatedAt"`
+}
+
 // ListChatsQuery paginates the chat list.
 type ListChatsQuery struct {
 	Limit  *int
 	Offset *int
+}
+
+// ChatArchiveConsentQuery names the exact chat whose authorization is read.
+type ChatArchiveConsentQuery struct{ ChatID string }
+
+func (q *ChatArchiveConsentQuery) values() url.Values {
+	v := url.Values{}
+	v.Set("chatId", q.ChatID)
+	return v
 }
 
 func (q *ListChatsQuery) values() url.Values {
