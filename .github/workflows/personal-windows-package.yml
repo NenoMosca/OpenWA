@@ -72,10 +72,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $installer = Resolve-Path './windows/output/OpenWA-Personal-Setup.exe'
-          $installProcess = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait -PassThru
+          $setupLog = Join-Path $env:RUNNER_TEMP 'openwa-setup.log'
+          $installProcess = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/LOG=$setupLog" -Wait -PassThru
           if ($installProcess.ExitCode -ne 0) { throw "Installer returned $($installProcess.ExitCode)." }
           $serviceName = 'OpenWAPersonalService'
-          $service = Get-Service -Name $serviceName
+          try { $service = Get-Service -Name $serviceName -ErrorAction Stop }
+          catch {
+            $installLog = Join-Path $env:ProgramData 'OpenWA Personal/install-service.log'
+            $details = if (Test-Path $installLog) { Get-Content $installLog -Raw } else { 'Install-Service.ps1 transcript is missing.' }
+            $setupDetails = if (Test-Path $setupLog) { Get-Content $setupLog -Tail 80 | Out-String } else { 'Inno Setup log is missing.' }
+            throw "The installer did not register $serviceName. Install transcript: $details`nInno Setup log: $setupDetails"
+          }
           if ($service.StartType -ne 'Automatic') { throw 'Service is not configured to start automatically.' }
           try {
             $healthy = $false

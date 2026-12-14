@@ -79,12 +79,15 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
 begin
+  Log('OpenWA Personal CurStepChanged: ' + IntToStr(Ord(CurStep)));
   if CurStep = ssPostInstall then
   begin
+    Log('Running Install-Service.ps1');
     if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
       '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\Install-Service.ps1') + '"',
       '', SW_HIDE, ewWaitUntilTerminated, ResultCode) or (ResultCode <> 0) then
       RaiseException('Não foi possível instalar ou iniciar o serviço OpenWA Personal.');
+    Log('Install-Service.ps1 completed with exit code ' + IntToStr(ResultCode));
   end;
 end;
 

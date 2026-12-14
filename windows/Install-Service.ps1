@@ -6,6 +6,7 @@ $stateRoot = Join-Path $env:ProgramData 'OpenWA Personal'
 $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
 
 New-Item -Path (Join-Path $stateRoot 'data/logs') -ItemType Directory -Force | Out-Null
+Start-Transcript -Path (Join-Path $stateRoot 'install-service.log') -Append | Out-Null
 $acl = New-Object System.Security.AccessControl.DirectorySecurity
 $acl.SetAccessRuleProtection($true, $false)
 $acl.SetOwner($currentSid)
@@ -36,3 +37,4 @@ $serviceSddl = "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;B
 & sc.exe sdset $serviceName $serviceSddl | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Não foi possível autorizar o usuário instalador a controlar o serviço.' }
 Start-Service -Name $serviceName
+Stop-Transcript | Out-Null
