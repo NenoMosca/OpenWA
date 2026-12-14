@@ -81,6 +81,11 @@ O log anterior da Missão 02, disponível apenas como saída resumida no histór
 | `umask 022; npm test -- --runInBand` | 958 suítes totais: 942 aprovadas, 2 falhas, 14 skipped; 26.284 testes aprovados, 3 falhos, 181 skipped | Falhou (resumo integral coletado) |
 | Repetição isolada `npx jest --runInBand src/modules/media/ffmpeg-run.spec.ts` | 16 passed, 2 failed: processos netos continuam observáveis após kill de grupo | Falhou reproduzivelmente no contêiner |
 | Repetição isolada `npx jest --runInBand src/modules/status/status-post-media-url-refusal.spec.ts` | 9 passed, 1 failed por timeout de 5 s no caso redirect | Falhou reproduzivelmente com rede do ambiente |
+| `docker run --rm --init ... npx jest --runInBand src/modules/media/ffmpeg-run.spec.ts` (Node 24, bridge, imagem `node:24-bookworm-slim`) | 18/18 passaram com PID 1 reaper (`docker-init`) | Aprovado; confirma que falha anterior é do PID 1 do sandbox |
+| Duas specs direcionadas juntas em Docker, sem variáveis proxy | `ffmpeg-run` passou; status redirect permaneceu 2 falhas de timeout | Resultado composto |
+| Redirect spec em Docker bridge, sem proxy | 8/10 passaram; 2 dos redirects falharam no limite Jest de 5 s | Runner/DNS; sem falha SSRF observada |
+| `dns.lookup('example.invalid')` no container Docker bridge | ENOTFOUND em 26 ms | Lookup comum, aprovado |
+| `dns.lookup('example.invalid', {all:true})` no mesmo container | ENOTFOUND em 5.018 s | Evidência da latência que excede o timeout Jest |
 | `cd dashboard && npm test` | 3.096 testes, 3.096 aprovados, 0 falhas/skips | Aprovado |
 | `npm run test:scripts` | 511 testes, 511 aprovados | Aprovado |
 | `npx tsc --noEmit -p tsconfig.json` | Exit 0 | Aprovado |
@@ -98,7 +103,15 @@ As execuções produziram avisos React `act(...)`, logs simulados de erros, mens
 
 ## Diagnóstico original do npm
 
-O `npm ci` usa o lockfile committed e preserva integrity checks. A saída observada reportou integrities esperadas, mas conteúdo recebido não validado como correspondente, em muitas URLs do mesmo host `registry.npmjs.org`. Sem uma captura confiável de bytes/headers, não se afirma se é registry, cache ou proxy. Não foram removidos hashes, desabilitadas verificações, nem alterados package/lockfiles. Corrigir acesso/rede e tentar novamente é pré-requisito para a matriz de builds.
+O `npm ci` usa o lockfile committed e preserva integrity checks. Na execução antiga, mensagens de retry chamaram tarballs de corrompidos, mas não registraram hashes recebidos e não há logs originais para análise posterior. A instalação repetida com registry oficial e cache novo passou usando os mesmos lockfiles e SRI; o bloqueio que restava nessa instalação era o cache node-gyp apontado a um diretório sem escrita. Nenhum pacote/lockfile foi alterado e nenhuma verificação foi desativada.
+
+### Diagnóstico direcionado da Missão 02.3
+
+- O PR #1 para `personal` não tinha status checks. O Actions API não estava disponível à integração (403 `Resource not accessible by integration`); os workflows locais só escutam push/pull_request em `main`, sem `workflow_dispatch`. Não foi criado workflow novo nem direcionado teste para `main`.
+- `HTTP_PROXY`/`HTTPS_PROXY` existem no host, mas `NO_PROXY` inclui exceção loopback; os valores não foram expostos. A spec continua falhando num container sem proxy, portanto proxy para loopback não é a causa confirmada.
+- `docker run --rm --init` com `node:24-bookworm-slim` (digest `sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8`) passou `ffmpeg-run` em 18/18. O sandbox usa PID 1 `tail`, sem reaping de processos adotados, e seus zombies tornam `kill(pid, 0)` verdadeiro mesmo após SIGKILL.
+- A spec redirect usa `example.invalid`; `lookup(..., {all:true})` leva 5.018 s no Docker bridge e a spec tem timeout Jest padrão 5 s. `NO_PROXY` não muda isso; não se aumentou timeout nem se enfraqueceu SSRF. O bloqueio ocorreu na validação DNS antes de qualquer conexão ao host redirecionado.
+- Classificação final: nenhuma das três falhas prova defeito original de código. Duas eram consequência do init/reaper do sandbox e a terceira é sensibilidade da spec à latência DNS do runner. A spec SSRF deve continuar exercitando o comportamento de fail-closed.
 
 ## Alterações desta entrega
 

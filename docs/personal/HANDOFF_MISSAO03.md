@@ -6,9 +6,11 @@ Projetar e implementar arquivo de mensagens apagadas exclusivamente quando todos
 
 ## Estado da base
 
-- Base: branch `personal`, commit inicial `f81405642f4ecc31b85cc8028530aeb36dcfb6cc`.
-- Missão 02 alterou somente documentação em `docs/personal/`.
-- A instalação das dependências ficou bloqueada por tarballs que falharam a verificação integrity; ver `EVIDENCIAS_MISSAO02.md`. Revalidar `npm ci` antes de codificar/testar.
+- Desenvolvimento atual: branch `task/mission-02-2`, baseada em `personal`; PR #1 está aberto para `personal`.
+- Commits locais preservados: `2361e898cc91f25cdf3be8cc1091957ac8b1b559`, `be0b3885c` e `e4a9c94a1`.
+- A instalação foi recuperada com `npm ci`, cache isolado e `npm_config_devdir=/tmp/openwa-node-gyp`; integridade/TLS foram mantidas. Não é necessário repetir instalação antes de iniciar código.
+- Missões 02, 02.2 e 02.3 foram consolidadas em documentos e validações. Build, tipos, OpenAPI, dashboard, scripts, E2E e smoke de produção passaram; veja `RELATORIO_MISSAO02_2.md` e `RELATORIO_MISSAO02_3.md`.
+- As únicas falhas restantes no baseline são limitações reproduzidas do runner: `ffmpeg-run.spec.ts` passa com Docker-init, que reaper subprocessos; o PID 1 do sandbox é `tail` e deixa processos mortos como zombies. O caso SSRF de redirect falha quando DNS `lookup(..., {all:true})` demora 5.018 s, acima do timeout Jest de 5 s; remover proxies não elimina a demora. Nenhum defeito de aplicação foi confirmado.
 - Não houve conexão com WhatsApp real.
 
 ## Pontos de implementação a estudar antes de codificar
@@ -36,3 +38,9 @@ Projetar e implementar arquivo de mensagens apagadas exclusivamente quando todos
 - Executar backend, dashboard, tipos e build após resolver dependências; registrar aprovados, reprovados e não executados.
 
 Não considerar a missão concluída apenas por implementação: exigir evidências de todos os invariantes acima. Nenhum deploy/release ou teste com participante real nesta missão.
+
+## Regras de execução contínua
+
+- Incorporar as evidências das missões de auditoria; não reabrir a auditoria nem repetir a suíte backend completa sem necessidade.
+- Manter desenvolvimento neste branch/PR até que o usuário aprove o merge. Não alterar `main`, não fazer merge automático e não publicar release.
+- Usar testes direcionados por mudança; preservar esses resultados de baseline como não defeitos de código sob as condições documentadas.
