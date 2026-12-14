@@ -42,6 +42,8 @@ import { invalidTrustedProxies } from './common/utils/ip';
 import { AuthService } from './modules/auth/auth.service';
 import { AuditService } from './modules/audit/audit.service';
 import { Request, Response, NextFunction } from 'express';
+import { createServer as createNetServer } from 'node:net';
+import { timingSafeEqual } from 'node:crypto';
 import { RedisIoAdapter } from './modules/events/redis-io.adapter';
 import { prestartBuiltinDatabase } from './modules/docker/docker.service';
 
@@ -52,7 +54,7 @@ let appInstance: INestApplication | undefined;
 let closeAppHandler: (() => Promise<void>) | undefined;
 
 export interface BootstrapShutdownTarget {
-  listen(port: number | string): Promise<unknown>;
+  listen(port: number | string, hostname?: string): Promise<unknown>;
   close(): Promise<void>;
 }
 
@@ -66,7 +68,7 @@ export function wireBootstrapShutdown(
   shutdownService: BootstrapShutdownService,
   getApp: () => BootstrapShutdownTarget | undefined,
 ): {
-  listen(port: number | string): Promise<boolean>;
+  listen(port: number | string, hostname?: string): Promise<boolean>;
   closeAppOnce(): Promise<void>;
 } {
   let initPromise: Promise<unknown> | undefined;
@@ -86,7 +88,7 @@ export function wireBootstrapShutdown(
   });
 
   return {
-    listen: async (port: number | string): Promise<boolean> => {
+    listen: async (port: number | string, hostname?: string): Promise<boolean> => {
       if (shutdownService.isShuttingDown()) {
         shutdownService.markShuttingDown();
         await closeAppOnce();
@@ -94,7 +96,7 @@ export function wireBootstrapShutdown(
       }
       const activeApp = getApp();
       if (!activeApp) return false;
-      initPromise = activeApp.listen(port).finally(() => {
+      initPromise = activeApp.listen(port, hostname).finally(() => {
         initSettled = true;
       });
       await initPromise;
@@ -102,6 +104,50 @@ export function wireBootstrapShutdown(
     },
     closeAppOnce,
   };
+}
+
+/**
+ * Optional private control channel used by the Windows service wrapper to request a graceful stop.
+ * The service creates a fresh, unguessable pipe name and secret for each child process; the pipe is
+ * never enabled for ordinary command-line or container runs. It complements the process signal path
+ * because Windows services cannot reliably deliver POSIX signals to child processes.
+ */
+export function startWindowsServiceControlPipe(
+  shutdown: () => void | Promise<void>,
+  pipeName = process.env.OPENWA_WINDOWS_CONTROL_PIPE,
+  secret = process.env.OPENWA_WINDOWS_CONTROL_SECRET,
+) {
+  if (!pipeName || !secret) return undefined;
+  const log = createLogger('WindowsServiceControl');
+  const expected = Buffer.from(secret, 'utf8');
+  const server = createNetServer(socket => {
+    let received = Buffer.alloc(0);
+    socket.on('data', chunk => {
+      received = Buffer.concat([received, chunk]);
+      if (received.length > 512) {
+        socket.end('NO\n');
+        return;
+      }
+      const newline = received.indexOf(10);
+      if (newline < 0) return;
+      const line = received.subarray(0, newline);
+      const separator = line.lastIndexOf(124);
+      const candidate = separator < 0 ? Buffer.alloc(0) : line.subarray(0, separator);
+      const command = separator < 0 ? '' : line.subarray(separator + 1).toString('utf8');
+      const authorized = candidate.length === expected.length && timingSafeEqual(candidate, expected);
+      if (!authorized || command !== 'shutdown') {
+        socket.end('NO\n');
+        return;
+      }
+      socket.end('OK\n', () => {
+        server.close();
+        setImmediate(() => void shutdown());
+      });
+    });
+  });
+  server.on('error', error => log.error(`Windows service control pipe failed: ${error.message}`));
+  server.listen(pipeName, () => log.log('Windows service control pipe ready'));
+  return server;
 }
 
 async function bootstrap() {
@@ -252,6 +298,7 @@ async function bootstrap() {
 
   // Wire up graceful shutdown service
   const shutdownService = app.get(ShutdownService);
+  startWindowsServiceControlPipe(() => shutdownService.shutdown());
   const shutdownCoordinator = wireBootstrapShutdown(shutdownService, () => appInstance);
   closeAppHandler = () => shutdownCoordinator.closeAppOnce();
 
@@ -318,7 +365,11 @@ async function bootstrap() {
   );
 
   const port = process.env.PORT || 2785;
-  if (!(await shutdownCoordinator.listen(port))) {
+  // Preserve Nest's existing default binding exactly when no hostname is configured, while allowing
+  // packaged desktop installs to bind only to loopback. Advertising localhost in BASE_URL does not
+  // restrict the socket; the hostname has to reach Nest's listen call.
+  const bindHost = process.env.BIND_HOST?.trim();
+  if (!(await (bindHost ? shutdownCoordinator.listen(port, bindHost) : shutdownCoordinator.listen(port)))) {
     return;
   }
 
