@@ -7,13 +7,15 @@ export class AddAuthorizedChatArchive1792600000000 implements MigrationInterface
   public async up(queryRunner: QueryRunner): Promise<void> {
     const isPostgres = queryRunner.dataSource.options.type === 'postgres';
     const timestamp = isPostgres ? 'TIMESTAMP' : 'datetime';
+    // The entities use dateColumnType(): TEXT on SQLite and TIMESTAMP on PostgreSQL.
+    const date = isPostgres ? 'TIMESTAMP' : 'text';
     const now = isPostgres ? 'now()' : "(datetime('now'))";
     if (!(await queryRunner.hasTable('chat_archive_consents'))) {
       await queryRunner.query(
         `CREATE TABLE "chat_archive_consents" (` +
           `"id" varchar NOT NULL, "sessionId" varchar NOT NULL, "chatId" varchar NOT NULL, ` +
           `"participants" text NOT NULL, "retentionDays" integer NOT NULL DEFAULT 30, ` +
-          `"recordedByKeyId" varchar, "revokedAt" ${timestamp}, ` +
+          `"recordedByKeyId" varchar, "revokedAt" ${date}, ` +
           `"createdAt" ${timestamp} NOT NULL DEFAULT ${now}, "updatedAt" ${timestamp} NOT NULL DEFAULT ${now}, ` +
           `CONSTRAINT "PK_chat_archive_consents" PRIMARY KEY ("id"))`,
       );
@@ -27,7 +29,7 @@ export class AddAuthorizedChatArchive1792600000000 implements MigrationInterface
           `"id" varchar NOT NULL, "sessionId" varchar NOT NULL, "chatId" varchar NOT NULL, ` +
           `"waMessageId" varchar NOT NULL, "version" integer NOT NULL, "kind" varchar NOT NULL, ` +
           `"body" text, "messageType" varchar NOT NULL, "mediaPath" varchar, "mediaMimetype" varchar, "metadata" text, ` +
-          `"archivedAt" ${timestamp} NOT NULL DEFAULT ${now}, "expiresAt" ${timestamp} NOT NULL, ` +
+          `"archivedAt" ${timestamp} NOT NULL DEFAULT ${now}, "expiresAt" ${date} NOT NULL, ` +
           `CONSTRAINT "PK_authorized_message_snapshots" PRIMARY KEY ("id"))`,
       );
       await queryRunner.query(

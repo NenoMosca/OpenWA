@@ -1507,9 +1507,13 @@ The archive is disabled unless an operator records participant approvals for one
 
 The dashboard stores an operator attestation: OpenWA does not verify the identity of each consenting participant or automatically compare the recorded list with the current WhatsApp roster. The operator must verify that every current participant approved the archive. This feature does not capture view-once media, media bytes that were not stored by the normal media path, or messages from before it was enabled.
 
-**GET /api/sessions/:sessionId/chats/archive-consent?chatId=...** returns the consent for that exact session/chat pair, or `null`. It requires `messages:read`; chat-restricted keys must be authorized for the named chat.
+#### GET /api/sessions/:sessionId/chats/archive-consent
 
-**PUT /api/sessions/:sessionId/chats/archive-consent** records approvals for an exact chat. It requires operator role and `chats:manage` capability. `participants` is a list of at least two unique JIDs, each with an ISO 8601 `consentedAt` time and short `evidence` description; wildcards are rejected. `retentionDays` is optional and defaults to 30, bounded from 1 to 365 days. Example:
+Returns the consent for that exact session/chat pair, or `null`. It requires `messages:read`; chat-restricted keys must be authorized for the named chat.
+
+#### PUT /api/sessions/:sessionId/chats/archive-consent
+
+Records approvals for an exact chat. It requires operator role and `chats:manage` capability. `participants` is a list of at least two unique JIDs, each with an ISO 8601 `consentedAt` time and short `evidence` description; wildcards are rejected. `retentionDays` is optional and defaults to 30, bounded from 1 to 365 days. Example:
 
 ```json
 {
@@ -1530,7 +1534,9 @@ The dashboard stores an operator attestation: OpenWA does not verify the identit
 }
 ```
 
-**DELETE /api/sessions/:sessionId/chats/archive-consent** takes `{ "chatId": "..." }`, requires operator role and `chats:manage`, revokes that exact authorization, deletes its text snapshots and attempts to delete their archived media. If a file store is temporarily unavailable, the private media route still denies access and cleanup retries through retention/orphan maintenance.
+#### DELETE /api/sessions/:sessionId/chats/archive-consent
+
+Takes `{ "chatId": "..." }`, requires operator role and `chats:manage`, revokes that exact authorization, deletes its text snapshots and attempts to delete their archived media. If a file store is temporarily unavailable, the private media route still denies access and cleanup retries through retention/orphan maintenance.
 
 #### GET /api/sessions/:sessionId/messages/:chatId/history
 

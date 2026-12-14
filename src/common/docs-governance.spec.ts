@@ -130,10 +130,10 @@ type Trigger = { branches?: string[] };
 type Workflow = { on?: { push?: Trigger; pull_request?: Trigger } };
 
 describe('governance docs match the repository', () => {
-  it.each(['ci.yml', 'sdk-ci.yml'])('%s runs on main only', file => {
+  it.each(['ci.yml', 'sdk-ci.yml'])('%s runs on main and personal', file => {
     const wf = yaml.load(read('.github', 'workflows', file)) as Workflow;
     expect(wf.on?.push?.branches).toEqual(['main']);
-    expect(wf.on?.pull_request?.branches).toEqual(['main']);
+    expect(wf.on?.pull_request?.branches).toEqual(['main', 'personal']);
   });
 
   it('keeps the recommended security workflow template on main only', () => {

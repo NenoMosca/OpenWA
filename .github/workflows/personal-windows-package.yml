@@ -2,21 +2,6 @@ name: OpenWA Personal Windows package
 
 on:
   workflow_dispatch:
-  push:
-    branches: [task/mission-02-2]
-    paths:
-      - '.github/workflows/personal-windows-package.yml'
-      - 'windows/**'
-      - 'src/**'
-      - 'dashboard/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'openapi.json'
-      - 'sdk/**'
-      - 'docs/personal/**'
-      - 'scripts/**'
-      - 'tsconfig*.json'
-      - 'nest-cli.json'
   pull_request:
     branches: [personal]
     paths:
@@ -52,6 +37,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             dashboard/package-lock.json
+
+      - name: Cache the Puppeteer browser for this locked dependency tree
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}\openwa-puppeteer
+          key: windows-puppeteer-v1-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies and browser
         env:
