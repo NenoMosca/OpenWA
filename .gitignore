@@ -9,6 +9,8 @@ dist/
 build/
 .windows-output/
 windows/output/
+windows/desktop/bin/
+windows/desktop/obj/
 .next/
 out/
 

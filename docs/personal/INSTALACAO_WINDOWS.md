@@ -1,10 +1,10 @@
 # Instalação Windows — OpenWA Personal
 
-Este documento acompanha o instalador x64 em desenvolvimento. Até que a execução do workflow **OpenWA Personal Windows package** termine com sucesso, trate o instalador como não homologado. O pacote não é uma release: quando gerado, fica como artefato de Actions por 30 dias.
+O instalador x64 local foi compilado a partir do commit `e3d2d9e28eb2fc6e341c6419de72e3cda10d100f`. Os arquivos de entrega ficam em `windows/output`: `OpenWA-Personal-Setup.exe`, `SHA256SUMS.txt` e `SOURCE-COMMIT.txt`. O build e o smoke administrativo com dados sintéticos passaram, incluindo instalação, recuperação, atualização, desinstalação e preservação/remoção dos dados. A inspeção visual interativa do menu e diálogos da bandeja permanece pendente. O pacote não é uma release pública e não possui Authenticode.
 
 ## Instalação e primeiro acesso
 
-1. Baixe `OpenWA-Personal-Setup.exe` e `SHA256SUMS.txt` do mesmo run aprovado do GitHub Actions. Confira o SHA-256 do executável antes de abrir.
+1. Use o instalador, manifesto e `SOURCE-COMMIT.txt` da mesma pasta `windows/output`. Confirme que o commit é `e3d2d9e28eb2fc6e341c6419de72e3cda10d100f` e confira o SHA-256 do executável antes de abrir.
 2. Execute o instalador com uma conta administradora do Windows. Ele inclui Node.js, o navegador Puppeteer e o aplicativo de bandeja; não instale Node, NPM, Git, Docker, Redis ou PostgreSQL separadamente.
 3. O instalador registra o serviço `OpenWA Personal` como automático e configura a recuperação após falha. Os arquivos de estado ficam em `%ProgramData%\OpenWA Personal\data`; os logs ficam em `data\logs`.
 4. Abra o painel pelo atalho ou pela bandeja em `http://127.0.0.1:2785/`. No primeiro acesso, escolha **Copiar chave inicial de acesso** na bandeja e cole a chave na tela de login. A chave é um segredo local; guarde-a com segurança.
@@ -26,7 +26,7 @@ Ao desinstalar, escolha se deseja preservar ou excluir o banco, credenciais de s
 
 ## Homologação e limitações
 
-- Não use um artefato até que o run do GitHub Actions correspondente ao SHA final esteja verde e o SHA-256 do instalador corresponda ao manifesto baixado no mesmo run. O workflow cobre a instalação automatizada e os smoke tests listados no relatório consolidado.
+- Evidência local: API/dashboard de produção, app C# self-contained e Inno Setup compilaram; o round-trip sintético de backup criptografado passou durante o build. Smoke Windows elevado passou instalação, APIs, serviço, bandeja em execução, recuperação com novo PID, update preservando sentinel e ambas as desinstalações. `RELATORIO_TESTES_FINAL.md` contém SHA, origem, transcript e limites. A inspeção visual dos menus/diálogos não foi aprovada pela automação; o CI Windows antigo não publicou artefato.
 - O runner verifica que o processo da bandeja abre; não verifica visualmente os menus nem opera interativamente as caixas de diálogo de backup/restauração. Faça essa conferência em uma máquina Windows de teste antes de depender da bandeja para recuperação.
 - A tradução integral e as funcionalidades de arquivo autorizado estão implementadas, mas a cobertura automatizada não constitui validação jurídica de consentimento. O campo gravado é uma atestação do operador e não confirma a anuência dos participantes.
 - O serviço não configura atualização automática. Baixe o instalador do Actions correspondente ao commit revisado e instale sobre a versão anterior.

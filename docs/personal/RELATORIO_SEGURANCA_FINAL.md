@@ -47,3 +47,9 @@ As árvores independentes do dashboard e SDK JavaScript foram auditadas; ambas t
 O relatório depende do feed `npm audit` e das versões de advisories disponíveis em 2026-12-14; novas divulgações podem mudar o resultado. A instalação Windows não possui assinatura digital Authenticode. O checksum verifica que o executável corresponde ao manifesto do mesmo run, mas não identifica o publicador para o SmartScreen; o Windows pode mostrar aviso de editor desconhecido. O workflow valida o head SHA e inclui `SOURCE-COMMIT.txt` no artefato; confira-o, baixe executável e manifesto do mesmo run verde indicado no PR #1 e valide o SHA-256.
 
 O campo de evidência de consentimento é uma atestação do operador: o software não autentica participantes nem valida documentos. A responsabilidade por obter, conferir e armazenar prova válida permanece com o operador.
+
+## Build local recuperado
+
+O artefato local de `e3d2d9e28eb2fc6e341c6419de72e3cda10d100f` está em `windows/output`. O instalador tem SHA-256 `f663b492b24e3c0c38c093c4a91de893ada0b9c8c4a1695339d5aaaa22d692ae`, registrado em `SHA256SUMS.txt`; `SOURCE-COMMIT.txt` registra o mesmo commit. O build foi feito com Node 24.22.0 baixado por TLS e conferido pelo manifesto SHA-256 oficial, dependências instaladas pelos lockfiles e Inno Setup 6.7.3. O pipeline de build não desativa verificações TLS, integrity ou audit.
+
+O binário é local e sem assinatura Authenticode. O smoke administrativo usou somente o serviço/pastas confirmados ausentes pela pré-checagem, sentinel sintético e porta 2785 livre; não conectou conta real. A pós-checagem confirmou remoção do serviço, diretório de instalação, dados sintéticos e processos do OpenWA. O checksum confirma os bytes em relação ao manifesto local, não identidade do publicador.

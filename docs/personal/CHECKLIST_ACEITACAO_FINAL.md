@@ -29,11 +29,13 @@
 
 ## Experiência Windows e artefato
 
-- [x] O pacote inclui serviço automático, recuperação, dashboard/Swagger local, aplicativo de bandeja, atalhos, atualização e opções de desinstalação.
+- [x] O pacote compila com serviço automático, recuperação, dashboard/Swagger local, aplicativo de bandeja, atalhos, atualização e opções de desinstalação; o autoteste sintético de backup criptografado passou na montagem local.
 - [x] Workflow Linux/Windows diferencia builds de teste; pacote só é enviado ao artefato depois de todas as verificações Windows.
 - [x] Workflow Windows faz checkout do SHA do PR, verifica o SHA e inclui `SOURCE-COMMIT.txt` com `SHA256SUMS.txt` e o instalador.
-- Evidência de Windows: os runs `49313492762`, `49318442595`, `49321641103`, `49325515366` e `49329368164` falharam e não publicaram artefato. No último, a bandeja foi encerrada, mas o Inno Setup ainda registrou código 5 e Node.js usando arquivos do pacote, enquanto o serviço estava parado e a API respondia. A limpeza de Node órfão e a verificação de novo PID foram implementadas; o run `49333200015` detectou erro de compilação C# nessa alteração, corrigido por qualificação explícita do tipo. CI Linux completo passou no código `701ed951` (`49333200213`), mas a compilação Windows dessa correção ainda precisa de aprovação. A aprovação exige run verde no head final, update e ambas as desinstalações, `SOURCE-COMMIT.txt` igual ao head e `SHA256SUMS.txt` válido do mesmo artefato.
+- [x] Build local no commit `e3d2d9e28eb2fc6e341c6419de72e3cda10d100f`; instalador `windows/output/OpenWA-Personal-Setup.exe`, tamanho 272.795.797 bytes, SHA-256 `f663b492b24e3c0c38c093c4a91de893ada0b9c8c4a1695339d5aaaa22d692ae`; origem e manifesto conferidos.
+- Evidência CI histórica: os runs Windows `49313492762`, `49318442595`, `49321641103`, `49325515366`, `49329368164` falharam no update com código 5, e `49333200015` encontrou ambiguidade C# depois corrigida. O CI Linux `49333200213` passou no SHA `701ed951`. A compilação Windows recuperada e o smoke administrativo final foram executados localmente; nenhum artifact foi publicado no GitHub.
 - [ ] Verificação visual/interativa da bandeja e dos diálogos em Windows real. O runner automatizado só inicia a bandeja e verifica sua permanência, além dos arquivos de atalho.
+- [x] Instalação limpa, serviço `Automatic`, API/dashboard/Swagger pt-BR/en em loopback, atalhos, processo da bandeja, stop/start, recuperação com PID novo (`356 → 14208`), atualização mantendo sentinel sintético, desinstalação preservando-o e segunda desinstalação removendo apenas dados sintéticos. O smoke administrativo terminou com exit 0; pós-checagem sem serviço, pasta de instalação/dados, listener 2785, tray ou runtime OpenWA.
 
 ## Publicação e consentimento
 
