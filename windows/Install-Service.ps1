@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $serviceName = 'OpenWAPersonalService'
 $servicePath = Join-Path $PSScriptRoot 'OpenWA.Personal.Desktop.exe'
-$binaryPath = '"' + $servicePath + '" --service'
+$binaryPath = '\"' + $servicePath + '\" --service'
 $stateRoot = Join-Path $env:ProgramData 'OpenWA Personal'
 $currentSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
 
@@ -27,7 +27,7 @@ if (Get-Service -Name $serviceName -ErrorAction SilentlyContinue) {
 $scPath = Join-Path $env:SystemRoot 'System32/sc.exe'
 $createStdout = Join-Path $env:TEMP 'openwa-sc-create.stdout.log'
 $createStderr = Join-Path $env:TEMP 'openwa-sc-create.stderr.log'
-$createArguments = 'create {0} binPath= {1} start= auto obj= "NT AUTHORITY\LocalService" DisplayName= "OpenWA Personal"' -f $serviceName, $binaryPath
+$createArguments = 'create {0} binPath= "{1}" start= auto obj= "NT AUTHORITY\LocalService" DisplayName= "OpenWA Personal"' -f $serviceName, $binaryPath
 $createProcess = Start-Process -FilePath $scPath -ArgumentList $createArguments -Wait -PassThru -NoNewWindow `
   -RedirectStandardOutput $createStdout -RedirectStandardError $createStderr
 $createExitCode = $createProcess.ExitCode
