@@ -45,4 +45,4 @@ As suítes completas de backend e dashboard não foram repetidas nesta continua�
 
 ## Preservação e entrega
 
-O PR #1 foi atualizado sem merge automático: `task/mission-02-2` avançou por fast-forward até `4edb7f879` e continua direcionado a `personal`. O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. A execução Windows disparada pela atualização do PR deve concluir para que instalação e desinstalação sejam homologadas.
+O PR #1 foi atualizado sem merge automático: `task/mission-02-2` avançou por fast-forward até `29bb705fb` e continua direcionado a `personal`. O commit local de trabalho está em `task/mission-final-features`. `main` e releases não foram alteradas. Na consulta de 2026-12-14 04:17 UTC, duas execuções Windows para o código de produto `4edb7f879` estavam em andamento: [49211188549](https://github.com/NenoMosca/OpenWA/actions/runs/49211188549) e [49211182837](https://github.com/NenoMosca/OpenWA/actions/runs/49211182837). Nenhuma execução foi cancelada; a homologação do pacote aguarda seus resultados.

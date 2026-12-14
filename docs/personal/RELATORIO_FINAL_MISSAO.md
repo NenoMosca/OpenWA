@@ -29,6 +29,8 @@ O commit `5d97839e6` baixa o nível de compressão do Inno Setup de `ultra64` pa
 
 O build Linux e o build do dashboard passaram. Eles não verificam instalação, ACL, tray, serviço, upgrade, desinstalação nem os smoke tests HTTP do Windows. O run Windows em andamento deve terminar sem cancelamento; até a evidência final do run, a homologação do instalador fica pendente.
 
+Na consulta de 2026-12-14 04:17 UTC, os runs [49211188549](https://github.com/NenoMosca/OpenWA/actions/runs/49211188549) e [49211182837](https://github.com/NenoMosca/OpenWA/actions/runs/49211182837) estavam em andamento para o SHA `4edb7f87906c4c1a01b6396249b0557f946aa415`. O push para a branch que alimenta o PR não cancelou execuções anteriores.
+
 ## Validações executadas nesta continuação
 
 | Comando/conjunto                                                                                       | Resultado                                                                                 |
