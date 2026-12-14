@@ -6,7 +6,7 @@ Este arquivo preserva o destino e os invariantes do handoff anterior. A Missão 
 
 - Branch atual da implementação: `task/mission-final-features`, derivada de `task/mission-02-2`.
 - Commits da continuação: `5d97839e6`, `4371988a9` e `4edb7f879`.
-- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `4edb7f879`, mantendo `personal` como destino.
+- O PR #1 foi atualizado: a branch remota `task/mission-02-2` avançou por fast-forward até `95b3a2a99`, mantendo `personal` como destino.
 - A branch local `task/mission-final-features` permanece como branch de trabalho. Nenhum merge do PR foi feito.
 - Não modificar `main`, não publicar release e não conectar contas reais do WhatsApp.
 
