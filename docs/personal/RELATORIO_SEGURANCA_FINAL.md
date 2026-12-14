@@ -31,6 +31,8 @@ O `npm audit` inicial da árvore raiz listou 27 pacotes afetados por 17 advisori
 
 O ramo Jest 30.5 também conduzia às cópias afetadas de `babel-plugin-istanbul`/`test-exclude`. O `jest` foi fixado em 30.4.2, fora da faixa auditada; a suíte completa precisa passar nessa versão antes da integração. A auditoria transitiva também apontava Nest CLI e `whatsapp-web.js` pela cadeia vulnerável de `glob`/`minimatch`; os overrides corrigem os módulos de arquivos sem atualizar o CLI principal ou rebaixar a biblioteca WhatsApp.
 
+As árvores independentes do dashboard e SDK JavaScript foram auditadas; ambas terminaram sem advisories após os overrides. O SDK Python foi instalado em venv descartável e passou `pip-audit` depois da atualização do `pip` do próprio ambiente. PHPUnit/Composer, Maven/Javac e Go não estão disponíveis neste ambiente, então suas árvores de dependências não foram auditadas por ferramenta nativa.
+
 ## Revisão dos limites de segurança
 
 - SSRF: os bloqueios de destinos privados, loopback, redirecionamentos e validação de URL foram mantidos. Nenhum teste ou variável de segurança foi desativado para limpar o audit.

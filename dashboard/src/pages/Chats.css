@@ -2022,6 +2022,7 @@
 
 .chats-page .chat-archive-consent-panel input[type='number']:focus-visible {
   border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }

@@ -18,7 +18,7 @@ on:
         'src/engine/interfaces/whatsapp-engine.interface.ts',
       ]
   pull_request:
-    branches: [main]
+    branches: [main, personal]
     paths:
       [
         'sdk/**',

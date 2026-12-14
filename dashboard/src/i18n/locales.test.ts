@@ -145,7 +145,10 @@ test('the Brazilian Portuguese catalog covers every English key without long unt
   });
 
   assert.deepEqual(missing, []);
-  assert.deepEqual(untranslated.map(([key]) => key), []);
+  assert.deepEqual(
+    untranslated.map(([key]) => key),
+    [],
+  );
 });
 
 test('Hebrew dual + Arabic plural categories resolve for the filter badge', () => {

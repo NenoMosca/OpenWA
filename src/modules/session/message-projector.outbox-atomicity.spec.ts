@@ -18,6 +18,8 @@ import { ConfigService } from '@nestjs/config';
 import { fetch as undiciFetch } from 'undici';
 import { Session, SessionStatus } from './entities/session.entity';
 import { Message, MessageDirection, MessageStatus } from '../message/entities/message.entity';
+import { ChatArchiveConsent } from '../message/entities/chat-archive-consent.entity';
+import { AuthorizedMessageSnapshot } from '../message/entities/authorized-message-snapshot.entity';
 import { Webhook } from '../webhook/entities/webhook.entity';
 import { WebhookOutboxEvent } from '../webhook/entities/webhook-outbox-event.entity';
 import { WebhookDeliveryFailure } from '../webhook/entities/webhook-delivery-failure.entity';
@@ -115,6 +117,8 @@ describe('MessageProjector + WebhookOutbox transactional atomicity (SQLite)', ()
       entities: [
         Session,
         Message,
+        ChatArchiveConsent,
+        AuthorizedMessageSnapshot,
         Webhook,
         WebhookOutboxEvent,
         WebhookDeliveryFailure,

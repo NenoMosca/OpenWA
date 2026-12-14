@@ -225,7 +225,7 @@ function holdSend(): () => void {
 
 /** The messages route for one page of Carol's thread, as the api client spells it. */
 const pagedMessagesPath = (offset: number): string =>
-	`/api/sessions/${SESSION.id}/messages?chatId=${encodeURIComponent(CHAT_2.id)}&limit=${PAGE_SIZE}&offset=${offset}&includeAuthorizedHistory=true`;
+  `/api/sessions/${SESSION.id}/messages?chatId=${encodeURIComponent(CHAT_2.id)}&limit=${PAGE_SIZE}&offset=${offset}&includeAuthorizedHistory=true`;
 
 /**
  * Every fetch to Carol's paged route, at ANY offset. A count against one hardcoded offset (as

@@ -1,5 +1,7 @@
 # OpenWA Personal — controles e riscos de segurança
 
+> **Registro histórico:** este arquivo preserva os achados da primeira auditoria da Missão Final. As correções posteriores e a auditoria final das árvores raiz, dashboard, SDK JavaScript e Python estão em [RELATORIO_SEGURANCA_FINAL.md](RELATORIO_SEGURANCA_FINAL.md). Use o relatório final para o estado vigente; as conclusões abaixo refletem o snapshot anterior à implementação completa.
+
 ## Escopo
 
 Registro de controles verificados por leitura de código e testes direcionados durante a Missão Final. Não é certificação, parecer jurídico nem homologação do instalador Windows.
