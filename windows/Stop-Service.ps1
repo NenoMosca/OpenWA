@@ -35,13 +35,34 @@ foreach ($trayProcess in $trayProcesses) {
   Write-Output "Process PID $($trayProcess.ProcessId) exited."
 }
 
+$nodePath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'runtime/node.exe'))
+$nodeProcesses = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
+  Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $nodePath }
+foreach ($nodeProcess in $nodeProcesses) {
+  Write-Output "Found installed Node.js subprocess PID $($nodeProcess.ProcessId) at '$($nodeProcess.ExecutablePath)'."
+  $process = Get-Process -Id $nodeProcess.ProcessId -ErrorAction SilentlyContinue
+  if (-not $process) { continue }
+  Stop-Process -Id $nodeProcess.ProcessId -Force -ErrorAction SilentlyContinue
+  try { $process.WaitForExit(10000) } catch { }
+  if (-not $process.HasExited) {
+    throw "Não foi possível encerrar o subprocesso Node.js instalado antes da atualização (PID $($nodeProcess.ProcessId))."
+  }
+  Write-Output "Node.js process PID $($nodeProcess.ProcessId) exited."
+}
+
 $remaining = Get-CimInstance Win32_Process -Filter "Name = 'OpenWA.Personal.Desktop.exe'" |
   Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $desktopPath }
 if ($remaining) {
   $pids = ($remaining | ForEach-Object { $_.ProcessId }) -join ', '
   throw "O executável OpenWA ainda está em execução após a parada do serviço e da bandeja (PIDs: $pids)."
 }
-Write-Output 'No installed OpenWA executable process remains.'
+$remainingNode = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" |
+  Where-Object { $_.ExecutablePath -and [System.IO.Path]::GetFullPath($_.ExecutablePath) -ieq $nodePath }
+if ($remainingNode) {
+  $pids = ($remainingNode | ForEach-Object { $_.ProcessId }) -join ', '
+  throw "O subprocesso Node.js do runtime ainda está em execução após a parada do serviço (PIDs: $pids)."
+}
+Write-Output 'No installed OpenWA executable or Node.js runtime process remains.'
 } finally {
   Stop-Transcript | Out-Null
 }

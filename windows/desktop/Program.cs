@@ -62,7 +62,54 @@ internal sealed class OpenWaService : ServiceBase
     {
         Directory.CreateDirectory(Program.DataRoot);
         Directory.CreateDirectory(Path.Combine(Program.DataRoot, "logs"));
+        TerminateOrphanedRuntimeProcesses();
         monitor = Task.Run(() => MonitorNodeAsync(stopToken.Token));
+    }
+
+    private static void TerminateOrphanedRuntimeProcesses()
+    {
+        var runtimePath = Path.GetFullPath(Path.Combine(Program.InstallRoot, "runtime", "node.exe"));
+        foreach (var process in Process.GetProcessesByName("node"))
+        {
+            using (process)
+            {
+                string? imagePath;
+                try
+                {
+                    imagePath = process.MainModule?.FileName;
+                }
+                catch (InvalidOperationException) when (process.HasExited)
+                {
+                    // The process exited while its image path was being inspected.
+                    continue;
+                }
+                catch (System.ComponentModel.Win32Exception error)
+                {
+                    WriteLog($"Could not inspect Node.js process {process.Id}; leaving it untouched: {error.Message}");
+                    continue;
+                }
+
+                if (imagePath is null || !string.Equals(Path.GetFullPath(imagePath), runtimePath, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                try
+                {
+                    WriteLog($"Stopping orphaned bundled Node.js process {process.Id} before service startup.");
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                        if (!process.WaitForExit(10000))
+                            throw new TimeoutException($"Bundled Node.js process {process.Id} did not exit.");
+                    }
+                    WriteLog($"Stopped orphaned bundled Node.js process {process.Id}.");
+                }
+                catch (Exception error)
+                {
+                    WriteLog($"Could not stop orphaned bundled Node.js process {process.Id}: {error}");
+                    throw new InvalidOperationException("Could not stop an orphaned bundled Node.js process before service startup.", error);
+                }
+            }
+        }
     }
 
     protected override void OnStop()

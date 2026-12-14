@@ -179,7 +179,8 @@ jobs:
           if ($tray.HasExited) { throw 'The tray process exited before the in-place update scenario.' }
           $serviceProcess = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
           if (-not $serviceProcess.ProcessId) { throw 'The Windows service has no running process to test recovery.' }
-          Stop-Process -Id $serviceProcess.ProcessId -Force
+          $failedServiceProcessId = $serviceProcess.ProcessId
+          Stop-Process -Id $failedServiceProcessId -Force
           $recovered = $false
           for ($attempt = 0; $attempt -lt 45; $attempt++) {
             try {
@@ -188,6 +189,11 @@ jobs:
             } catch { Start-Sleep -Seconds 2 }
           }
           if (-not $recovered) { throw 'The Windows service did not recover after an unexpected process exit.' }
+          $recoveredService = Get-Service -Name $serviceName
+          $recoveredServiceProcess = Get-CimInstance Win32_Service -Filter "Name='$serviceName'"
+          if ($recoveredService.Status -ne 'Running' -or -not $recoveredServiceProcess.ProcessId -or $recoveredServiceProcess.ProcessId -eq $failedServiceProcessId) {
+            throw 'The service did not recover under a new Windows service process; the health endpoint alone is insufficient.'
+          }
           Write-Host 'Windows service stop/start and automatic failure recovery passed.'
 
           $sentinel = Join-Path $stateDir 'data/keep-on-uninstall.test'
