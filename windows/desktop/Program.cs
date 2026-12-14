@@ -99,7 +99,7 @@ internal sealed class OpenWaService : ServiceBase
                     {
                         process.Kill(entireProcessTree: true);
                         if (!process.WaitForExit(10000))
-                            throw new TimeoutException($"Bundled Node.js process {process.Id} did not exit.");
+                            throw new System.TimeoutException($"Bundled Node.js process {process.Id} did not exit.");
                     }
                     WriteLog($"Stopped orphaned bundled Node.js process {process.Id}.");
                 }

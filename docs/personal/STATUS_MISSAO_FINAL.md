@@ -25,6 +25,8 @@ No run CI de baseline `49313492640`, no commit `8038f332eabffc42da65d004326b08ee
 
 Os runs Windows `49313492762`, `49318442595`, `49321641103`, `49325515366` e `49329368164` passaram progressivamente instalação, API/dashboard/Swagger, bandeja e atalhos, mas não terminaram a homologação nem publicaram artefato. O último registrou código 5 ao substituir `OpenWA.Personal.Desktop.exe`; a bandeja foi encerrada, mas o Inno Setup ainda indicou Node.js usando arquivos do pacote. O transcript mostrou serviço parado enquanto a API continuava respondendo, revelando possível Node órfão e falso positivo no teste de recuperação. A inicialização do serviço agora encerra o Node do runtime instalado antes de iniciar novo processo; o smoke confirma que a recuperação criou outro PID do serviço. Essa mudança aguarda novo runner. Não use artefatos de execuções anteriores.
 
+O CI `49333200213` passou no commit `701ed951` em todos os jobs. O run Windows do mesmo SHA `49333200015` não chegou aos smoke tests: compilação C# falhou por ambiguidade de `TimeoutException`; a referência explícita já foi corrigida, aguardando runner Windows.
+
 O CI Linux e o relatório de testes apresentam os resultados, comandos e limites. A etapa final de entrega é verificar que a execução Windows do head atual publicou executável e manifesto; após o build, conferir `SOURCE-COMMIT.txt` e SHA-256 do mesmo artefato.
 
 ## Segurança
